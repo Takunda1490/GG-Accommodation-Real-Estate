@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import Carousel from '../components/Carousel';
 import costomerImg from '../assets/costomer-img.png';
 import leftQuoteIcon from '../assets/left-quote-icon.png';
 

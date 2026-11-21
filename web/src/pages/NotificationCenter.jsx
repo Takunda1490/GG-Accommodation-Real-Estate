@@ -216,9 +216,20 @@ const NotificationCenter = () => {
     <div className="max-w-4xl mx-auto p-6">
       {/* Page header: title + "Mark all as read" button */}
       <div className="flex justify-between items-start mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-dark">Notifications</h1>
-          <p className="text-gray-500">Stay updated with your account activity</p>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => navigate(-1)}
+            className="p-2 text-gray-500 hover:text-dark hover:bg-gray-100 rounded-lg transition-colors"
+            aria-label="Go back"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div>
+            <h1 className="text-2xl font-bold text-dark">Notifications</h1>
+            <p className="text-gray-500">Stay updated with your account activity</p>
+          </div>
         </div>
         <div className="flex gap-2">
           {unreadCount > 0 && (

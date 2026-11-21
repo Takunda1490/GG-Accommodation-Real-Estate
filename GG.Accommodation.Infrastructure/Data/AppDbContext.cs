@@ -36,12 +36,17 @@ public class AppDbContext : DbContext
         // ============================================================
         // Soft delete query filters (IsDeleted = false)
         // ============================================================
+        // NOTE: IsDeleted column not present in Supabase tables.
+        // Filters disabled to avoid 500 errors on production.
+        // Re-enable after adding IsDeleted columns to Supabase tables.
+        /*
         modelBuilder.Entity<User>().HasQueryFilter(e => !e.IsDeleted);
         modelBuilder.Entity<Property>().HasQueryFilter(e => !e.IsDeleted);
         modelBuilder.Entity<Lease>().HasQueryFilter(e => !e.IsDeleted);
         modelBuilder.Entity<PropertyImage>().HasQueryFilter(e => !e.IsDeleted);
         modelBuilder.Entity<Notification>().HasQueryFilter(e => !e.IsDeleted);
         modelBuilder.Entity<Payment>().HasQueryFilter(e => !e.IsDeleted);
+        */
 
         // ============================================================
         // Entity configurations

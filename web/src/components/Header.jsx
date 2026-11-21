@@ -1,4 +1,4 @@
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import NotificationBell from './NotificationBell';
 import ThemeToggle from './ThemeToggle';
@@ -8,6 +8,7 @@ export default function Header() {
   // --- Auth & state ---
   const { user, signOut, loading } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Render nothing while auth state is still loading
@@ -75,6 +76,7 @@ export default function Header() {
           <div className="flex items-center gap-2 lg:gap-4">
             {/* Search button (icon only, centered in round container) */}
             <button
+              onClick={() => navigate('/browse')}
               className="w-10 h-10 rounded-full bg-transparent border-none text-accent hover:text-white hover:bg-gray-800 transition-all duration-200 focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 flex items-center justify-center"
               aria-label="Search"
             >
@@ -101,11 +103,15 @@ export default function Header() {
             {authLinks.map((link, i) => (
               <button
                 key={i}
-                onClick={link.onClick}
+                onClick={() => {
+                  if (link.to) navigate(link.to);
+                  else link.onClick?.();
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    link.onClick?.();
+                    if (link.to) navigate(link.to);
+                    else link.onClick?.();
                   }
                 }}
                 className="px-4 py-2 text-sm font-medium text-white bg-dark rounded-lg hover:bg-gray-800 transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
@@ -175,7 +181,8 @@ export default function Header() {
                   key={i}
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    link.onClick?.();
+                    if (link.to) navigate(link.to);
+                    else link.onClick?.();
                   }}
                   className="w-full text-left px-4 py-2 text-sm font-medium text-white bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors"
                 >
