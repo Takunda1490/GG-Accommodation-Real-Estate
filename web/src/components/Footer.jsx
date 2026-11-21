@@ -6,8 +6,8 @@ export default function Footer() {
       {/* Footer container: dark background, top border, full width */}
       <div className="max-w-7xl mx-auto px-4">
 
-        {/* Four-column grid on desktop, two columns on mobile */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-12 mb-12">
+        {/* Three-column grid on desktop, two columns on tablet, single column on mobile */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
 
           {/* Column 1: Brand + description */}
           <div className="lg:col-span-2">

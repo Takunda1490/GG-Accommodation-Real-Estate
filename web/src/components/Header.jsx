@@ -10,6 +10,7 @@ export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   // Render nothing while auth state is still loading
   if (loading) return null;
@@ -144,17 +145,45 @@ export default function Header() {
               GG Accommodation
             </span>
           </Link>
-          {/* Mobile menu toggle (hamburger icon) */}
-          <button
-            className="text-white bg-transparent hover:text-accent transition-colors"
-            aria-label="Toggle navigation"
-            aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16m-7 6h7" />
-            </svg>
-          </button>
+          {/* Mobile action icons: search, notifications, hamburger */}
+          <div className="flex items-center gap-1">
+            {/* Search icon */}
+            <button
+              onClick={() => navigate('/browse')}
+              className="w-8 h-8 rounded-full bg-gray-700 text-accent flex items-center justify-center hover:bg-gray-600 transition-colors"
+              aria-label="Search"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                <circle cx="11" cy="11" r="8" />
+                <path d="M21 21l-4.35-4.35" />
+              </svg>
+            </button>
+            {/* Notification bell icon */}
+            <Link
+              to="/notifications"
+              className="w-8 h-8 rounded-full bg-gray-700 text-accent flex items-center justify-center hover:bg-gray-600 transition-colors relative"
+              aria-label="Notifications"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              {unreadCount > 0 && (
+                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 border-2 border-dark"></span>
+              )}
+            </Link>
+            {/* Hamburger icon */}
+            <button
+              className="w-8 h-8 rounded-full bg-gray-700 text-white flex items-center justify-center hover:bg-gray-600 transition-colors"
+              aria-label="Toggle navigation"
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16m-7 6h7" />
+              </svg>
+            </button>
+          </div>
         </div>
 
         {/* ======== Mobile menu dropdown (opens when hamburger is clicked) ======== */}

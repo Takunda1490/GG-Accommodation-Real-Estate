@@ -7,10 +7,8 @@ export default function PageTransition({ children }) {
     setMounted(true);
   }, []);
 
-  if (!mounted) return null;
-
   return (
-    <div className="fade-in-page">
+    <div className={`fade-in-page ${mounted ? '' : 'opacity-0 translate-y-2'}`}>
       {children}
     </div>
   );
