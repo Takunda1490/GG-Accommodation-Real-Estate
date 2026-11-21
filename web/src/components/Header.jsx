@@ -99,26 +99,35 @@ export default function Header() {
               </li>
             )}
 
-            {/* Auth action buttons (Login/Register or Notifications/Sign Out) */}
-            {authLinks.map((link, i) => (
-              <button
-                key={i}
-                onClick={() => {
-                  if (link.to) navigate(link.to);
-                  else link.onClick?.();
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    if (link.to) navigate(link.to);
-                    else link.onClick?.();
-                  }
-                }}
-                className="px-4 py-2 text-sm font-medium text-white bg-dark rounded-lg hover:bg-gray-800 transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
-              >
-                {link.label}
-              </button>
-            ))}
+            {/* Auth action links (Login/Register/Notifications as <a> for hover URLs; Sign Out as button) */}
+            {authLinks.map((link, i) => {
+              if (link.to) {
+                return (
+                  <Link
+                    key={i}
+                    to={link.to}
+                    className="px-4 py-2 text-sm font-medium text-white bg-dark rounded-lg hover:bg-gray-800 transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
+                  >
+                    {link.label}
+                  </Link>
+                );
+              }
+              return (
+                <button
+                  key={i}
+                  onClick={link.onClick}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      link.onClick?.();
+                    }
+                  }}
+                  className="px-4 py-2 text-sm font-medium text-white bg-dark rounded-lg hover:bg-gray-800 transition-colors focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
+                >
+                  {link.label}
+                </button>
+              );
+            })}
 
             {/* Theme toggle button */}
             <ThemeToggle />
@@ -175,20 +184,33 @@ export default function Header() {
                 <span className="text-accent">✉️</span>
                 <span>info@ggaccommodation.com</span>
               </div>
-              {/* Auth action buttons (mobile) */}
-              {authLinks.map((link, i) => (
-                <button
-                  key={i}
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    if (link.to) navigate(link.to);
-                    else link.onClick?.();
-                  }}
-                  className="w-full text-left px-4 py-2 text-sm font-medium text-white bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors"
-                >
-                  {link.label}
-                </button>
-              ))}
+              {/* Auth action links (mobile) */}
+              {authLinks.map((link, i) => {
+                if (link.to) {
+                  return (
+                    <Link
+                      key={i}
+                      to={link.to}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="w-full text-left px-4 py-2 text-sm font-medium text-white bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors"
+                    >
+                      {link.label}
+                    </Link>
+                  );
+                }
+                return (
+                  <button
+                    key={i}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      link.onClick?.();
+                    }}
+                    className="w-full text-left px-4 py-2 text-sm font-medium text-white bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors"
+                  >
+                    {link.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}
