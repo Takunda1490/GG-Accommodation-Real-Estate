@@ -175,14 +175,23 @@ const NotificationDropdown = forwardRef(({
   // -------- Default state: header + notification list + footer link --------
   return (
     <div className="absolute top-full right-0 mt-2 w-[360px] max-w-[calc(100vw-24px)] bg-accent-50 border border-gray-200 rounded-2xl shadow-lg z-1000 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
-      {/* Dropdown header: title + "Mark all as read" button */}
-      <div className="px-5 py-4 border-b border-gray-200 bg-accent-100 flex items-center justify-between">
+      {/* Dropdown header: title + "Mark all as read" button + close button */}
+      <div className="px-5 py-4 border-b border-gray-200 bg-accent-100 flex items-center justify-between relative">
         <h3 className="text-sm font-semibold text-dark">Notifications</h3>
         {unreadCount > 0 && (
           <button onClick={handleMarkAllAsRead} className="text-accent text-xs font-medium hover:bg-accent-100 px-2 py-1 rounded">
             Mark all as read
           </button>
         )}
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-gray-500 hover:text-accent hover:bg-gray-100 p-1 rounded hover:scale-110 transition-all"
+          aria-label="Close notifications"
+        >
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
       {/* Scrollable list of notifications */}

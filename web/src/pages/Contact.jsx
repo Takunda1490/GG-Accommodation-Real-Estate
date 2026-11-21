@@ -59,7 +59,7 @@ export default function Contact() {
   return (
     <section className="min-h-screen flex items-center justify-center relative overflow-hidden">
       <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${contactBg})` }} />
-      <div className="relative z-10 max-w-md w-full px-6 bg-accent-light backdrop-blur p-8 rounded-3xl border border-accent-light shadow-2xl">
+      <div className="relative z-10 max-w-md w-full px-6 bg-accent-light backdrop-blur p-8 rounded-3xl border border-accent-light shadow-2xl mt-20 mb-20">
         <h2 className="text-2xl font-bold text-accent mb-8">
           Request <span className="text-accent">A call Back</span>
         </h2>
