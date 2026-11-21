@@ -1,0 +1,90 @@
+import { Link } from 'react-router-dom';
+
+export default function PropertyCard({
+  to,
+  image,
+  title,
+  price,
+  priceSuffix,
+  subtitle,
+  description,
+  stats = [],
+  badge,
+  ctaText = 'View Details',
+  variant = 'card',
+  imageHeightClass = 'h-64',
+  className = '',
+}) {
+  const formattedPrice =
+    typeof price === 'number' ? price.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) : price;
+
+  if (variant === 'browse') {
+    return (
+      <div className={`flex flex-col items-center ${className}`.trim()}>
+        <div className="w-full h-48 bg-gray-100 rounded-lg overflow-hidden mb-4">
+          <img src={image} alt={title} className="w-full h-full object-cover" />
+        </div>
+        <div className="text-center w-full">
+          <h3 className="text-2xl font-bold text-price mb-2">
+            <span className="text-accent">$</span>
+            {formattedPrice ?? '0.00'}
+            {priceSuffix ? <span className="text-base font-medium text-muted ml-1">{priceSuffix}</span> : null}
+          </h3>
+          <h3 className="text-2xl font-bold text-dark">{title}</h3>
+          {subtitle ? <p className="text-muted text-sm">{subtitle}</p> : null}
+          {stats.length > 0 ? (
+            <div className="flex justify-center gap-2 text-muted text-sm mb-4 flex-wrap">
+              {stats.map((stat, i) => (
+                <span key={i}>{stat}</span>
+              ))}
+            </div>
+          ) : null}
+          <Link
+            to={to}
+            className="block w-full px-6 py-3 bg-dark text-white font-semibold rounded-xl text-center hover:bg-gray-800 transition-colors"
+          >
+            {ctaText}
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`bg-white rounded-2xl overflow-hidden border border-gray-200 hover:shadow-xl transition-shadow duration-300 ${className}`.trim()}>
+      <div className={`${imageHeightClass} overflow-hidden relative`}>
+        <img
+          src={image}
+          alt={title}
+          className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+        />
+        {badge ? (
+          <span className="absolute top-4 left-4 px-3 py-1 bg-accent text-dark text-xs font-semibold rounded-full uppercase tracking-wide">
+            {badge}
+          </span>
+        ) : null}
+      </div>
+      <div className="p-6">
+        <h3 className="text-xl font-bold text-price flex items-baseline gap-2 mb-2">
+          <span className="text-accent text-2xl">$</span>
+          {formattedPrice}
+        </h3>
+        <h4 className="text-lg font-semibold text-dark mb-3">{title}</h4>
+        {description ? <p className="text-gray-600 text-sm mb-4">{description}</p> : null}
+        {stats.length > 0 ? (
+          <div className={`flex gap-4 text-xs text-gray-500 ${description ? 'mb-4' : 'mb-6'}`}>
+            {stats.map((stat, i) => (
+              <span key={i}>{stat}</span>
+            ))}
+          </div>
+        ) : null}
+        <Link
+          to={to}
+          className="block w-full px-6 py-3 bg-dark text-white font-semibold rounded-xl text-center hover:bg-gray-800 transition-colors"
+        >
+          {ctaText}
+        </Link>
+      </div>
+    </div>
+  );
+}

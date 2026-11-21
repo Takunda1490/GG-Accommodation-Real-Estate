@@ -1,0 +1,16 @@
+# Prettier: https://prettier.io
+# Ignore build artifacts, binaries, and C# files (handled by EditorConfig + dotnet format)
+
+node_modules/
+bin/
+obj/
+*.dll
+*.exe
+*.cs
+*.csproj
+*.slnx
+*.user
+*.suo
+.vs/
+.env
+.PackageRestore/

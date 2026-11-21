@@ -1,0 +1,39 @@
+using AutoMapper;
+using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Domain.Entities;
+using GG.Accommodation.Domain.ValueObjects;
+
+namespace GG.Accommodation.Application.Mapping;
+
+// --- AutoMapper profile ---
+// Maps between domain entities and application DTOs.
+public class MappingProfile : Profile
+{
+    public MappingProfile()
+    {
+        // Map value objects to DTOs
+        CreateMap<Address, AddressDto>();
+        CreateMap<Money, MoneyDto>();
+        CreateMap<PropertyImage, PropertyImageDto>();
+
+        // Map Property -> PropertyDto
+        CreateMap<Property, PropertyDto>()
+            .ForMember(d => d.Address, o => o.MapFrom(s => s.Address))
+            .ForMember(d => d.Price, o => o.MapFrom(s => s.Price))
+            .ForMember(d => d.Images, o => o.MapFrom(s => s.Images.OrderBy(i => i.SortOrder)));
+
+        // Map Lease -> LeaseDto
+        CreateMap<Lease, LeaseDto>()
+            .ForMember(d => d.MonthlyRent, o => o.MapFrom(s => s.MonthlyRent))
+            .ForMember(d => d.SecurityDeposit, o => o.MapFrom(s => s.SecurityDeposit));
+
+// Map Payment -> PaymentDto
+            CreateMap<Payment, PaymentDto>()
+    .ForMember(d => d.Amount, o => o.MapFrom(s => s.Amount.Amount))
+    .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString()));
+
+        // Map User -> UserDto
+        CreateMap<User, UserDto>()
+            .ForMember(d => d.Role, o => o.MapFrom(s => s.Role.ToString()));
+    }
+}

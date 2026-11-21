@@ -1,0 +1,24 @@
+info:
+  name: Auth Token (Supabase)
+  type: http
+  seq: 2
+
+http:
+  method: GET
+  url: "{{baseUrl}}/api/health"
+  auth: inherit
+
+docs: |
+  This project uses Supabase Auth (OAuth/JWT), not a local /api/auth/login endpoint.
+  1. Sign in via the web app (Google/GitHub/email) or Supabase directly.
+  2. Copy the Supabase access token (JWT).
+  3. Set `accessToken` in the Bruno Local environment.
+  4. For protected requests, add header: `Authorization: Bearer {{accessToken}}`.
+  This placeholder request verifies API reachability.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

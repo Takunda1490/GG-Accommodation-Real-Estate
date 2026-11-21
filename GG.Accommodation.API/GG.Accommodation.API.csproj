@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <!-- Target .NET 10 -->
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- User Secrets ID for sensitive configuration (API keys, connection strings) -->
+    <UserSecretsId>8a51275c-a275-48e5-b5b2-6dce20228afe</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="DotNetEnv" Version="3.2.0" />
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.8" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Project references to Application, Infrastructure, and Domain layers -->
+    <ProjectReference Include="..\GG.Accommodation.Application\GG.Accommodation.Application.csproj" />
+    <ProjectReference Include="..\GG.Accommodation.Infrastructure\GG.Accommodation.Infrastructure.csproj" />
+    <ProjectReference Include="..\GG.Accommodation.Domain\GG.Accommodation.Domain.csproj" />
+  </ItemGroup>
+
+</Project>

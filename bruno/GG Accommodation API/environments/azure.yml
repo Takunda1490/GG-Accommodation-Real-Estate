@@ -1,0 +1,5 @@
+name: azure
+variables:
+  - name: baseUrl
+    value: https://gg-accommodation-api.azurewebsites.net
+    description: ""

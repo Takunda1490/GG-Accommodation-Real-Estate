@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="GG.Accommodation.API/GG.Accommodation.API.csproj" />
+  <Project Path="GG.Accommodation.Application/GG.Accommodation.Application.csproj" />
+  <Project Path="GG.Accommodation.Domain/GG.Accommodation.Domain.csproj" />
+  <Project Path="GG.Accommodation.Infrastructure/GG.Accommodation.Infrastructure.csproj" />
+  <Project Path="GG.Accommodation.Tests/GG.Accommodation.Tests.csproj" />
+</Solution>

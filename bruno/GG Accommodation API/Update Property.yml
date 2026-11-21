@@ -1,0 +1,22 @@
+info:
+  name: Update Property
+  type: http
+  seq: 8
+
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/properties/{{propertyId}}"
+  headers:
+    - name: Authorization
+      value: "Bearer {{accessToken}}"
+  body:
+    type: json
+    data: '{"title": "Updated Property Title", "description": "Updated description", "address": {"street": "789 Oak St", "city": "Boston", "state": "MA", "zipCode": "02101"}, "price": {"amount": 275000, "currency": "USD"}, "landlordId": "{{landlordId}}", "agentId": "{{agentId}}", "bedrooms": 2, "bathrooms": 2, "squareFeet": 1100, "monthlyRent": 2750, "securityDeposit": 2750}'
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

@@ -1,0 +1,25 @@
+info:
+  name: Create Property (legacy/invalid)
+  type: http
+  seq: 4
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/properties/rental"
+  headers:
+    - name: Authorization
+      value: "Bearer {{accessToken}}"
+  body:
+    type: json
+    data: '{"title": "Modern 2BR Apartment", "description": "Use rental or sales endpoint with full DTO", "address": {"street": "123 Main St", "city": "New York", "state": "NY", "zipCode": "10001"}, "price": {"amount": 250000, "currency": "USD"}, "landlordId": "{{landlordId}}", "agentId": "{{agentId}}", "bedrooms": 2, "bathrooms": 1, "squareFeet": 900, "monthlyRent": 2500, "securityDeposit": 2500}'
+  auth: inherit
+
+docs: |
+  The API does not expose POST /api/properties. Use /api/properties/rental or /api/properties/sales.
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

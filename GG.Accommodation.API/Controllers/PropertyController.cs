@@ -1,0 +1,215 @@
+using System.Security.Claims;
+using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Application.Services;
+using GG.Accommodation.Domain.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace GG.Accommodation.API.Controllers;
+
+// --- Properties Controller ---
+// REST endpoints for managing properties (CRUD, image upload/delete).
+// Routes: api/properties
+[ApiController]
+[Route("api/[controller]")]
+public class PropertiesController : ControllerBase
+{
+    private readonly IPropertyService _propertyService;
+    private readonly IImageService _imageService;
+
+    public PropertiesController(IPropertyService propertyService, IImageService imageService)
+    {
+        _propertyService = propertyService;
+        _imageService = imageService;
+    }
+
+    // GET: api/properties?listingType=Rental&status=Available&landlordId=...
+    // Returns all properties matching optional filter criteria.
+    [HttpGet]
+    [Authorize(Policy = "AuthenticatedUser")]
+    public async Task<ActionResult<IEnumerable<PropertyDto>>> GetProperties(
+        [FromQuery] PropertyFilterDto filter
+    )
+    {
+        var properties = await _propertyService.GetPropertiesAsync(filter);
+        return Ok(properties);
+    }
+
+    // GET: api/properties/{id}
+    // Returns a single property by its ID.
+    [HttpGet("{id:guid}")]
+    [Authorize(Policy = "AuthenticatedUser")]
+    public async Task<ActionResult<PropertyDto>> GetPropertyById(Guid id)
+    {
+        var property = await _propertyService.GetPropertyByIdAsync(id);
+        if (property == null)
+            return NotFound();
+        return Ok(property);
+    }
+
+    // POST: api/properties/rental
+    // Creates a new rental property. Requires AgentOrAdmin role.
+    [HttpPost("rental")]
+    [Authorize(Policy = "AgentOrAdmin")]
+    public async Task<ActionResult<Guid>> CreateRentalProperty(
+        [FromBody] CreateRentalPropertyDto dto
+    )
+    {
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            var propertyId = await _propertyService.CreateRentalPropertyAsync(dto, userId, userRole);
+            return CreatedAtAction(nameof(GetPropertyById), new { id = propertyId }, propertyId);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    // POST: api/properties/sales
+    // Creates a new sales property. Requires AgentOrAdmin role.
+    [HttpPost("sales")]
+    [Authorize(Policy = "AgentOrAdmin")]
+    public async Task<ActionResult<Guid>> CreateSalesProperty([FromBody] CreateSalesPropertyDto dto)
+    {
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            var propertyId = await _propertyService.CreateSalesPropertyAsync(dto, userId, userRole);
+            return CreatedAtAction(nameof(GetPropertyById), new { id = propertyId }, propertyId);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    // PUT: api/properties/{id}
+    // Updates an existing property. Requires AgentOrAdmin role.
+    [HttpPut("{id:guid}")]
+    [Authorize(Policy = "AgentOrAdmin")]
+    public async Task<IActionResult> UpdateProperty(Guid id, [FromBody] CreateRentalPropertyDto dto)
+    {
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            await _propertyService.UpdatePropertyAsync(id, dto, userId, userRole);
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    // DELETE: api/properties/{id}
+    // Soft-deletes a property. Requires AgentOrAdmin role.
+    [HttpDelete("{id:guid}")]
+    [Authorize(Policy = "AgentOrAdmin")]
+    public async Task<IActionResult> DeleteProperty(Guid id)
+    {
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            await _propertyService.DeletePropertyAsync(id, userId, userRole);
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    // POST: api/properties/{id}/images
+    // Uploads an image for a property via ImageKit. Requires AgentOrAdmin role.
+    [HttpPost("{id:guid}/images")]
+    [Authorize(Policy = "AgentOrAdmin")]
+    public async Task<IActionResult> UploadImage(Guid id, IFormFile file)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest("No file uploaded");
+
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+
+        try
+        {
+            using var stream = file.OpenReadStream();
+            var imageUrl = await _imageService.UploadImageAsync(stream, file.FileName, file.ContentType);
+
+            // Extract file ID from URL for ImageKit deletion later
+            var uri = new Uri(imageUrl);
+            var path = uri.AbsolutePath.TrimStart('/');
+            var fileId = path.Split('/').LastOrDefault() ?? string.Empty;
+
+            // Add to property
+            await _propertyService.AddImageAsync(id, imageUrl, fileId, userId, userRole);
+
+            return Ok(new { imageUrl, fileId });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    // DELETE: api/properties/{id}/images/{imageId}
+    // Deletes a property image from both ImageKit and the database. Requires AgentOrAdmin role.
+    [HttpDelete("{id:guid}/images/{imageId:guid}")]
+    [Authorize(Policy = "AgentOrAdmin")]
+    public async Task<IActionResult> DeleteImage(Guid id, Guid imageId)
+    {
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+
+        try
+        {
+            await _propertyService.RemoveImageAsync(id, imageId, userId, userRole);
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    // GET: api/properties/my
+// Returns properties owned by current user (landlord/agent)
+[HttpGet("my")]
+[Authorize(Policy = "LandlordOrAgentOrAdmin")]
+public async Task<ActionResult<IEnumerable<PropertyDto>>> GetMyProperties()
+{
+    var userId = User.GetUserId();
+    var userRole = User.GetAppRole();
+    try
+    {
+        var properties = await _propertyService.GetMyPropertiesAsync(userId, userRole);
+        return Ok(properties);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Forbid();
+    }
+}
+}

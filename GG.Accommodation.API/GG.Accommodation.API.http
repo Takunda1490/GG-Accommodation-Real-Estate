@@ -1,0 +1,6 @@
+@GG.Accommodation.API_HostAddress = http://localhost:5159
+
+GET {{GG.Accommodation.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

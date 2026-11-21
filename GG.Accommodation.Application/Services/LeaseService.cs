@@ -1,0 +1,92 @@
+using AutoMapper;
+using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Application.Services;
+using GG.Accommodation.Domain.Entities;
+using GG.Accommodation.Domain.Enums;
+using GG.Accommodation.Domain.Interfaces;
+using GG.Accommodation.Domain.ValueObjects;
+
+namespace GG.Accommodation.Application.Services;
+
+// --- Lease service implementation ---
+public class LeaseService : ILeaseService
+{
+    private readonly ILeaseRepository _leaseRepository;
+    private readonly IPropertyRepository _propertyRepository;
+    private readonly IMapper _mapper;
+
+    public LeaseService(ILeaseRepository leaseRepository, IPropertyRepository propertyRepository, IMapper mapper)
+    {
+        _leaseRepository = leaseRepository;
+        _propertyRepository = propertyRepository;
+        _mapper = mapper;
+    }
+
+    // Returns all leases mapped to DTOs
+    public async Task<IEnumerable<LeaseDto>> GetLeasesAsync()
+    {
+        var leases = await _leaseRepository.GetAllAsync();
+        return leases.Select(_mapper.Map<LeaseDto>);
+    }
+
+    // Returns a single lease by ID mapped to DTO
+    public async Task<LeaseDto?> GetLeaseByIdAsync(Guid id)
+    {
+        var lease = await _leaseRepository.GetByIdAsync(id);
+        return lease == null ? null : _mapper.Map<LeaseDto>(lease);
+    }
+
+    // Creates a new lease (only landlords, agents, admins)
+    public async Task<Guid> CreateLeaseAsync(CreateLeaseDto dto, Guid currentUserId, string currentUserRole)
+    {
+        // Only landlords, agents, and admins can create leases
+        if (currentUserRole != nameof(Role.Landlord) &&
+            currentUserRole != nameof(Role.Agent) &&
+            currentUserRole != nameof(Role.Admin))
+            throw new UnauthorizedAccessException("Only landlords, agents, and admins can create leases.");
+
+        // Verify the property exists
+        var property = await _propertyRepository.GetByIdAsync(dto.PropertyId);
+        if (property == null) throw new KeyNotFoundException("Property not found.");
+
+        // Ownership check: landlord must own the property, or be admin/agent
+        if (currentUserRole != nameof(Role.Admin) &&
+            currentUserRole != nameof(Role.Agent) &&
+            property.LandlordId != currentUserId)
+            throw new UnauthorizedAccessException("You can only create leases for your own properties.");
+
+        var lease = new Lease(
+            propertyId: dto.PropertyId,
+            tenantId: dto.TenantId,
+            landlordId: dto.LandlordId,
+            agentId: dto.AgentId,
+            startDate: dto.StartDate,
+            endDate: dto.EndDate,
+            monthlyRent: new Money(dto.MonthlyRent.Amount, dto.MonthlyRent.Currency),
+            securityDeposit: new Money(dto.SecurityDeposit.Amount, dto.SecurityDeposit.Currency)
+        );
+
+        await _leaseRepository.AddAsync(lease);
+        return lease.Id;
+    }
+
+    public async Task<IEnumerable<LeaseDto>> GetMyLeasesAsync(Guid currentUserId, string currentUserRole)
+{
+    // Landlords see leases for their properties; tenants see their own leases; admins see all
+    var allLeases = await GetLeasesAsync();
+
+    return currentUserRole switch
+    {
+        "Landlord" => allLeases.Where(l => l.LandlordId == currentUserId),
+        "Tenant" => allLeases.Where(l => l.TenantId == currentUserId),
+        "Admin" => allLeases,
+        _ => Enumerable.Empty<LeaseDto>()
+    };
+}
+
+public async Task<LeaseDto?> GetMyActiveLeaseAsync(Guid currentUserId, string currentUserRole)
+{
+    var myLeases = await GetMyLeasesAsync(currentUserId, currentUserRole);
+    return myLeases.FirstOrDefault(l => l.Status == "Active");
+}
+}

@@ -1,0 +1,17 @@
+using GG.Accommodation.Domain.Entities;
+
+namespace GG.Accommodation.Domain.Interfaces;
+
+// --- Lease repository interface ---
+// Data access contract for Lease entities.
+public interface ILeaseRepository
+{
+    Task<Lease?> GetByIdAsync(Guid id);
+    Task<IEnumerable<Lease>> GetAllAsync();
+    Task<IEnumerable<Lease>> GetByTenantAsync(Guid tenantId);
+    Task<IEnumerable<Lease>> GetByLandlordAsync(Guid landlordId);
+    Task<IEnumerable<Lease>> GetByPropertyAsync(Guid propertyId);
+    Task AddAsync(Lease lease);
+    Task UpdateAsync(Lease lease);
+    Task DeleteAsync(Guid id);
+}

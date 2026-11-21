@@ -1,0 +1,22 @@
+info:
+  name: Create Sales Property
+  type: http
+  seq: 7
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/properties/sales"
+  headers:
+    - name: Authorization
+      value: "Bearer {{accessToken}}"
+  body:
+    type: json
+    data: '{"title": "Luxury Condo", "description": "High-end condo with city views", "address": {"street": "456 Park Ave", "city": "New York", "state": "NY", "zipCode": "10022"}, "price": {"amount": 750000, "currency": "USD"}, "landlordId": "{{landlordId}}", "agentId": "{{agentId}}", "bedrooms": 3, "bathrooms": 2, "squareFeet": 1400, "listPrice": 750000}'
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
