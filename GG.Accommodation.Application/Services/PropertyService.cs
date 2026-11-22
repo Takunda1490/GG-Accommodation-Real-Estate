@@ -47,6 +47,10 @@ public class PropertyService : IPropertyService
                     && p.Description.Contains(filter.Search, StringComparison.OrdinalIgnoreCase)
                 )
             );
+        if (filter.MinPrice.HasValue)
+            properties = properties.Where(p => p.Price.Amount >= filter.MinPrice.Value);
+        if (filter.MaxPrice.HasValue)
+            properties = properties.Where(p => p.Price.Amount <= filter.MaxPrice.Value);
 
         return properties.Select(_mapper.Map<PropertyDto>);
     }
@@ -252,6 +256,7 @@ public class PropertyService : IPropertyService
         LandlordId: currentUserRole == "Admin" ? null : currentUserId,
         AgentId: currentUserRole == "Agent" ? currentUserId : null,
         MinBedrooms: null,
+        MinPrice: null,
         MaxPrice: null,
         Location: null,
         Search: null

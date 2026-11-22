@@ -225,21 +225,21 @@ builder.Services.AddCors(options =>
 var app = builder.Build();
 
 // ============================================================
-// Seed initial data (users, properties, leases) on startup
-// ============================================================
-/* using (var scope = app.Services.CreateScope())
-{
-    var services = scope.ServiceProvider;
-    try
-    {
-        await SeedData.Initialize(services);
-    }
-    catch (Exception ex)
-    {
-        var logger = services.GetRequiredService<ILogger<Program>>();
-        logger.LogError(ex, "An error occurred seeding the database.");
-    }
-} */
+        // Seed initial data (users, properties, leases) on startup
+        // ============================================================
+        using (var scope = app.Services.CreateScope())
+        {
+            var services = scope.ServiceProvider;
+            try
+            {
+                await SeedData.Initialize(services);
+            }
+            catch (Exception ex)
+            {
+                var logger = services.GetRequiredService<ILogger<Program>>();
+                logger.LogError(ex, "An error occurred seeding the database.");
+            }
+        }
 
 app.UseExceptionHandler(exceptionHandlerApp =>
 {

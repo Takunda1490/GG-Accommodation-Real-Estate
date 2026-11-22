@@ -65,7 +65,7 @@ public class PropertyServiceTests
                 listPrice: 675000m
             )
         };
-        var filter = new PropertyFilterDto(ListingType.Rental, "Available", _landlordId, null, null, null, "Seattle", null);
+        var filter = new PropertyFilterDto(ListingType.Rental, "Available", _landlordId, null, null, null, null, "Seattle", null);
         _propertyRepositoryMock.Setup(r => r.GetAllAsync()).ReturnsAsync(properties);
 
         // Act
