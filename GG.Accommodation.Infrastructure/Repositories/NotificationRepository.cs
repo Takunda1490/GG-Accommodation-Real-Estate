@@ -19,13 +19,13 @@ public class NotificationRepository : INotificationRepository
     public async Task<Notification?> GetByIdAsync(Guid id)
     {
         return await _context.Notifications
-            .FirstOrDefaultAsync(n => n.Id == id && !n.IsDeleted);
+            .FirstOrDefaultAsync(n => n.Id == id);
     }
 
     public async Task<IEnumerable<Notification>> GetByUserAsync(Guid userId, int page = 1, int pageSize = 20)
     {
         return await _context.Notifications
-            .Where(n => n.UserId == userId && !n.IsDeleted)
+            .Where(n => n.UserId == userId)
             .OrderByDescending(n => n.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -35,7 +35,7 @@ public class NotificationRepository : INotificationRepository
     public async Task<IEnumerable<Notification>> GetUnreadByUserAsync(Guid userId)
     {
         return await _context.Notifications
-            .Where(n => n.UserId == userId && !n.IsRead && !n.IsDeleted)
+            .Where(n => n.UserId == userId && !n.IsRead)
             .OrderByDescending(n => n.CreatedAt)
             .ToListAsync();
     }
@@ -43,7 +43,7 @@ public class NotificationRepository : INotificationRepository
     public async Task<int> GetUnreadCountAsync(Guid userId)
     {
         return await _context.Notifications
-            .Where(n => n.UserId == userId && !n.IsRead && !n.IsDeleted)
+            .Where(n => n.UserId == userId && !n.IsRead)
             .CountAsync();
     }
 

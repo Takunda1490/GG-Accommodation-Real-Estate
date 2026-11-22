@@ -38,7 +38,8 @@ const NotificationBell = () => {
 
   // --- Close dropdown when clicking outside the bell or dropdown ---
   const handleClickOutside = (event) => {
-    if (dropdownRef.current && !dropdownRef.current.contains(event.target) &&
+    const dropdownEl = dropdownRef.current?.getElement?.();
+    if (dropdownEl && !dropdownEl.contains(event.target) &&
         bellRef.current && !bellRef.current.contains(event.target)) {
       setIsDropdownOpen(false);
     }

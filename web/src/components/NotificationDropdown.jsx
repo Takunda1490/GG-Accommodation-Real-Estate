@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useImperativeHandle, forwardRef } from 'react';
+import React, { useState, useEffect, useImperativeHandle, forwardRef, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 const NotificationDropdown = forwardRef(({
@@ -14,9 +14,11 @@ const NotificationDropdown = forwardRef(({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
+  const dropdownRef = useRef(null);
+
   // --- Expose ref methods to parent (NotificationBell) ---
   useImperativeHandle(ref, () => ({
-    getElement: () => ref.current
+    getElement: () => dropdownRef.current
   }));
 
   // --- Fetch the full list of unread notifications from the API ---
@@ -142,7 +144,7 @@ const NotificationDropdown = forwardRef(({
   // -------- Loading state UI --------
   if (loading) {
     return (
-      <div className="absolute top-full right-0 mt-2 w-[360px] max-w-[calc(100vw-24px)] bg-accent-50 border border-gray-200 rounded-2xl shadow-lg z-1000 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
+      <div ref={dropdownRef} className="absolute top-full right-0 mt-2 w-[360px] max-w-[calc(100vw-24px)] bg-accent-50 border border-gray-200 rounded-2xl shadow-lg z-1000 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-200 bg-accent-100 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-dark">Notifications</h3>
           {unreadCount > 0 && (
@@ -163,7 +165,7 @@ const NotificationDropdown = forwardRef(({
   // -------- Error state UI --------
   if (error) {
     return (
-      <div className="absolute top-full right-0 mt-2 w-[360px] max-w-[calc(100vw-24px)] bg-accent-50 border border-gray-200 rounded-2xl shadow-lg z-1000 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
+      <div ref={dropdownRef} className="absolute top-full right-0 mt-2 w-[360px] max-w-[calc(100vw-24px)] bg-accent-50 border border-gray-200 rounded-2xl shadow-lg z-1000 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-200 bg-accent-100">
           <h3 className="text-sm font-semibold text-dark">Notifications</h3>
         </div>
@@ -174,7 +176,7 @@ const NotificationDropdown = forwardRef(({
 
   // -------- Default state: header + notification list + footer link --------
   return (
-    <div className="absolute top-full right-0 mt-2 w-[360px] max-w-[calc(100vw-24px)] bg-accent-50 border border-gray-200 rounded-2xl shadow-lg z-1000 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
+    <div ref={dropdownRef} className="absolute top-full right-0 mt-2 w-[360px] max-w-[calc(100vw-24px)] bg-accent-50 border border-gray-200 rounded-2xl shadow-lg z-1000 animate-in fade-in slide-in-from-top-2 duration-150 overflow-hidden">
       {/* Dropdown header: title + "Mark all as read" button + close button */}
       <div className="px-5 py-4 border-b border-gray-200 bg-accent-100 flex items-center justify-between relative">
         <h3 className="text-sm font-semibold text-dark">Notifications</h3>

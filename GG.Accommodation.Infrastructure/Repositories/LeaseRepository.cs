@@ -20,34 +20,33 @@ public class LeaseRepository : ILeaseRepository
     public async Task<Lease?> GetByIdAsync(Guid id)
     {
         return await _context.Leases
-            .FirstOrDefaultAsync(l => l.Id == id && !l.IsDeleted);
+            .FirstOrDefaultAsync(l => l.Id == id);
     }
 
     public async Task<IEnumerable<Lease>> GetAllAsync()
     {
         return await _context.Leases
-            .Where(l => !l.IsDeleted)
             .ToListAsync();
     }
 
     public async Task<IEnumerable<Lease>> GetByTenantAsync(Guid tenantId)
     {
         return await _context.Leases
-            .Where(l => !l.IsDeleted && l.TenantId == tenantId)
+            .Where(l => l.TenantId == tenantId)
             .ToListAsync();
     }
 
     public async Task<IEnumerable<Lease>> GetByLandlordAsync(Guid landlordId)
     {
         return await _context.Leases
-            .Where(l => !l.IsDeleted && l.LandlordId == landlordId)
+            .Where(l => l.LandlordId == landlordId)
             .ToListAsync();
     }
 
     public async Task<IEnumerable<Lease>> GetByPropertyAsync(Guid propertyId)
     {
         return await _context.Leases
-            .Where(l => !l.IsDeleted && l.PropertyId == propertyId)
+            .Where(l => l.PropertyId == propertyId)
             .ToListAsync();
     }
 

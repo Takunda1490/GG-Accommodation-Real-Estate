@@ -22,14 +22,13 @@ public class PropertyRepository : IPropertyRepository
     {
         return await _context.Properties
             .Include(p => p.Images)
-            .FirstOrDefaultAsync(p => p.Id == id && !p.IsDeleted);
+            .FirstOrDefaultAsync(p => p.Id == id);
     }
 
     public async Task<IEnumerable<Property>> GetAllAsync()
     {
         return await _context.Properties
             .Include(p => p.Images)
-            .Where(p => !p.IsDeleted)
             .ToListAsync();
     }
 
@@ -37,7 +36,7 @@ public class PropertyRepository : IPropertyRepository
     {
         return await _context.Properties
             .Include(p => p.Images)
-            .Where(p => !p.IsDeleted && p.ListingType == listingType)
+            .Where(p => p.ListingType == listingType)
             .ToListAsync();
     }
 
@@ -45,7 +44,7 @@ public class PropertyRepository : IPropertyRepository
     {
         return await _context.Properties
             .Include(p => p.Images)
-            .Where(p => !p.IsDeleted && p.LandlordId == landlordId)
+            .Where(p => p.LandlordId == landlordId)
             .ToListAsync();
     }
 
@@ -53,7 +52,7 @@ public class PropertyRepository : IPropertyRepository
     {
         return await _context.Properties
             .Include(p => p.Images)
-            .Where(p => !p.IsDeleted && p.AgentId == agentId)
+            .Where(p => p.AgentId == agentId)
             .ToListAsync();
     }
 
