@@ -153,7 +153,14 @@ public static class SeedData
 
         if (imagesAdded)
         {
-            await context.SaveChangesAsync();
+            try
+            {
+                await context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Images may have been added by another process; ignore
+            }
         }
 
         // ============================================================

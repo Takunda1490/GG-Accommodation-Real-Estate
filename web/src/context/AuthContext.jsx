@@ -32,8 +32,12 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  // Derive user role from user metadata or session user metadata
-  const role = user?.app_metadata?.app_role ?? session?.user?.app_metadata?.app_role ?? null;
+  // Derive user role from app_metadata (set by custom access token hook) or user_metadata (set at registration)
+  const role = user?.app_metadata?.app_role
+    ?? session?.user?.app_metadata?.app_role
+    ?? user?.user_metadata?.role
+    ?? session?.user?.user_metadata?.role
+    ?? null;
 
   // --- Sign in with OAuth provider (Google, GitHub, etc.) ---
   const signIn = async (provider) => {
