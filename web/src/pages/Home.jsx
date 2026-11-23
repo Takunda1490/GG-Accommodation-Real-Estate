@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom';
+import ContactForm from '../components/ContactForm';
 import Carousel from '../components/Carousel';
 import PropertyCard from '../components/PropertyCard';
-import bannerBg from '../assets/banner-bg.png';
-import aboutBg from '../assets/about-bg.png';
-import contactBg from '../assets/contact-bg.png';
+import bannerBg from '../assets/banner-bg.jpg';
+import aboutBg from '../assets/about-bg.jpg';
+import contactBg from '../assets/contact-bg.jpg';
 import costomerImg from '../assets/costomer-img.png';
-import leftQuoteIcon from '../assets/left-quote-icon.png';
-import property1 from '../assets/img-1.png';
-import property2 from '../assets/img-2.png';
-import property3 from '../assets/img-3.png';
+import property1 from '../assets/img-1.jpg';
+import property2 from '../assets/img-2.jpg';
+import property3 from '../assets/img-3.jpg';
 
 export default function Home() {
   const heroSlides = [
@@ -109,44 +109,31 @@ export default function Home() {
   return (
     <div className="min-h-screen flex flex-col bg-white">
       {/* ======== Hero section with carousel ======== */}
-      <section className="relative py-20 px-4 overflow-hidden">
+      <section className="relative py-6 md:py-8 px-4 overflow-hidden">
         <div className="max-w-7xl mx-auto">
           <Carousel autoPlay interval={5000} showControls={true} showDots={true}>
             {heroSlides.map((slide) => (
-              <div key={slide.id} className="relative flex flex-col lg:flex-row items-center gap-8 h-[600px]">
-                {/* Left side: headline, subhead, description, CTAs */}
-                <div className="lg:w-1/2 flex flex-col justify-center space-y-6">
-                  <h1 className="text-4xl lg:text-6xl font-bold text-accent uppercase tracking-tight">
+              <div key={slide.id} className="relative flex flex-col lg:flex-row items-center justify-center gap-6 md:gap-12 lg:gap-16 h-auto min-h-[480px] sm:min-h-[520px] md:min-h-[500px] px-4 md:px-8 pb-12 md:pb-16">
+                {/* Left side: headline, subhead, description */}
+                <div className="w-full lg:w-auto flex flex-col justify-center space-y-4 md:space-y-6 max-w-lg text-center lg:text-left">
+                  <h1 className="text-3xl md:text-4xl lg:text-6xl font-bold text-accent uppercase tracking-tight">
                     {slide.eyebrow}
                   </h1>
-                  <h2 className="text-3xl lg:text-4xl font-bold text-dark leading-tight">
+                  <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-dark leading-tight">
                     {slide.title}
                   </h2>
-                  <p className="text-lg text-gray-600 leading-relaxed max-w-xl">
+                  <p className="text-base md:text-lg text-gray-600 leading-relaxed">
                     {slide.description}
                   </p>
-                  <div className="flex gap-4">
-                    <Link
-                      to="/browse"
-                      className="px-8 py-4 bg-dark text-white font-bold rounded-xl hover:bg-gray-800 transition-colors text-lg"
-                    >
-                      Browse Properties
-                    </Link>
-                    <Link
-                      to="/contact"
-                      className="px-8 py-4 bg-dark text-white font-bold rounded-xl hover:bg-gray-800 transition-colors text-lg"
-                    >
-                      Contact Us
-                    </Link>
-                  </div>
                 </div>
                 {/* Right side: hero background image */}
-                <div className="lg:w-1/2 relative h-full flex items-center justify-center">
-                  <div className="relative w-full h-[400px] lg:h-auto rounded-xl overflow-hidden shadow-2xl border border-gray-200 mr-4">
+                <div className="w-full lg:w-auto flex items-center justify-center">
+                  <div className="relative w-full max-w-[300px] sm:max-w-[340px] md:max-w-[400px] lg:max-w-[420px] max-h-[300px] sm:max-h-[340px] md:max-h-[400px] lg:max-h-[420px] rounded-xl overflow-hidden shadow-2xl border border-gray-200 mb-8 md:mb-0">
                     <img
                       src={slide.image}
                       alt={slide.imageAlt}
                       className="w-full h-full object-cover"
+                      loading="eager"
                     />
                   </div>
                 </div>
@@ -154,12 +141,27 @@ export default function Home() {
             ))}
           </Carousel>
         </div>
+        {/* ======== CTA buttons below carousel ======== */}
+        <div className="flex flex-col lg:flex-row items-center justify-center gap-4 mt-8 md:mt-10">
+          <Link
+            to="/browse"
+            className="inline-flex items-center justify-center px-8 py-4 bg-accent text-dark font-extrabold rounded-xl hover:bg-accent-dark transition-all duration-200 text-lg shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 ring-2 ring-accent ring-offset-2"
+          >
+            🏠 Browse Properties
+          </Link>
+          <Link
+            to="/contact"
+            className="inline-flex items-center justify-center px-8 py-4 bg-dark text-white font-bold rounded-xl hover:bg-gray-800 transition-colors text-lg shadow-lg"
+          >
+            Contact Us
+          </Link>
+        </div>
       </section>
 
       {/* ======== Recently added properties section ======== */}
-      <section className="py-20 px-4 bg-gray-50">
+      <section className="py-12 md:py-16 px-4 bg-gray-50">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16 flex flex-col items-center">
+          <div className="text-center mb-10 flex flex-col items-center">
             <h2 className="text-3xl font-bold text-dark mb-4 w-full text-center">
               Recently <span className="text-accent">Added</span>
             </h2>
@@ -167,7 +169,7 @@ export default function Home() {
               Explore our latest property listings. New homes added daily across all price ranges.
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 justify-items-center">
             {featured.map((prop) => (
               <PropertyCard
                 key={prop.id}
@@ -183,8 +185,11 @@ export default function Home() {
                 ]}
               />
             ))}
-            <div className="flex items-center justify-center bg-gray-100 rounded-2xl p-8 border border-gray-200">
-              <Link to="/browse" className="text-dark font-medium hover:text-accent transition-colors text-lg">
+            <div className="flex items-center justify-center bg-accent rounded-2xl p-6 border border-accent-dark shadow-lg hover:shadow-xl transition-all duration-200 hover:scale-105">
+              <Link
+                to="/browse"
+                className="text-dark font-extrabold hover:text-dark transition-colors text-lg inline-flex items-center gap-2"
+              >
                 See All Properties →
               </Link>
             </div>
@@ -193,29 +198,29 @@ export default function Home() {
       </section>
 
       {/* ======== About section ======== */}
-      <section className="py-20 px-4 bg-white">
+      <section className="py-12 md:py-16 px-4 bg-white">
         <div className="max-w-7xl mx-auto">
-          <div className="flex flex-col lg:flex-row items-center gap-16">
-            <div className="lg:w-1/2">
-              <h2 className="text-3xl font-bold text-dark mb-6">About GG Accommodation</h2>
-              <p className="text-gray-600 leading-relaxed text-lg mb-6">
+          <div className="flex flex-col lg:flex-row items-center justify-center gap-8 md:gap-12">
+            <div className="lg:w-1/2 flex flex-col items-center lg:items-start text-center lg:text-left">
+              <h2 className="text-2xl md:text-3xl font-bold text-dark mb-4">About GG Accommodation</h2>
+              <p className="text-gray-600 leading-relaxed text-base md:text-lg mb-4">
                 GG Accommodation is a leading real estate agency dedicated to helping buyers, sellers,
                 and renters find their perfect property. With over a decade of experience in the market,
                 we combine local expertise with personalized service to deliver exceptional results.
               </p>
-              <p className="text-gray-600 leading-relaxed text-lg mb-8">
+              <p className="text-gray-600 leading-relaxed text-base md:text-lg mb-6">
                 Our team of licensed agents understands that buying or selling a home is one of the most
                 important decisions you'll make. That's why we're committed to making the process smooth,
                 transparent, and stress-free for every client.
               </p>
               <Link
                 to="/about"
-                className="px-8 py-4 text-white"
+                className="px-6 py-3 text-white"
               >
                 Learn More
               </Link>
             </div>
-            <div className="lg:w-1/2 relative h-[500px] flex items-center justify-center">
+            <div className="lg:w-1/2 relative h-[300px] md:h-[400px] flex items-center justify-center">
               <img
                 src={aboutBg}
                 alt="GG Accommodation team"
@@ -226,36 +231,36 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ======== Testimonials section ======== */}
-      <section className="py-20 px-4 bg-gray-50">
+{/* ======== Testimonials section ======== */}
+      <section className="py-8 md:py-12 px-4 bg-gray-50">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl font-bold text-dark">What Our Clients Say</h2>
-            <p className="text-gray-500 mt-4">
+          <div className="text-center mb-6">
+            <h2 className="text-2xl md:text-3xl font-bold text-dark">What Our Clients Say</h2>
+            <p className="text-gray-500 mt-1 text-sm md:text-base">
               Hear from people who found their dream home through GG Accommodation.
             </p>
           </div>
           <div className="relative">
             <Carousel autoPlay interval={6000} showControls={true} showDots={false}>
               {testimonials.map((t, index) => (
-                <div key={index} className="flex flex-col items-center gap-6 px-8 py-12">
-                  <div className="w-24 h-24 rounded-full overflow-hidden border border-gray-200 flex-shrink-0">
+                <div key={index} className="flex flex-col items-center gap-3 px-8 py-4">
+                  <div className="w-16 h-16 rounded-full overflow-hidden border border-gray-200 flex-shrink-0">
                     <img
                       src={costomerImg}
                       alt={t.name}
                       className="w-full h-full object-cover"
                     />
                   </div>
-                  <h3 className="text-xl font-bold text-dark">{t.name}</h3>
-                  <p className="text-accent font-semibold text-sm uppercase tracking-wider">{t.title}</p>
-                  <p className="text-gray-600 text-center leading-relaxed max-w-lg">
+                  <h3 className="text-lg font-bold text-dark">{t.name}</h3>
+                  <p className="text-accent font-semibold text-xs uppercase tracking-wider">{t.title}</p>
+                  <p className="text-gray-600 text-center leading-relaxed max-w-lg text-sm">
                     "{t.text}"
                   </p>
                   <div className="flex gap-1 text-accent">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <svg
                         key={star}
-                        className="w-4 h-4 fill-current"
+                        className="w-3 h-3 fill-current"
                         fill={star <= t.rating ? 'currentColor' : 'none'}
                         stroke="currentColor"
                         viewBox="0 0 24 24"
@@ -265,13 +270,6 @@ export default function Home() {
                       </svg>
                     ))}
                   </div>
-                  <div className="w-16 h-16 bg-gray-100 rounded flex items-center justify-center mt-4">
-                    <img
-                      src={leftQuoteIcon}
-                      alt="Quote"
-                      className="w-8 h-8"
-                    />
-                  </div>
                 </div>
               ))}
             </Carousel>
@@ -280,51 +278,16 @@ export default function Home() {
       </section>
 
       {/* ======== CTA contact section ======== */}
-      <section className="py-24 px-4 relative overflow-hidden">
+      <section className="py-8 md:py-12 px-4 relative overflow-hidden">
         <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${contactBg})` }} />
-        <div className="relative z-10 max-w-3xl mx-auto bg-accent-50/95 backdrop-blur-sm p-8 md:p-16 rounded-3xl border border-accent-200 shadow-2xl text-center">
-          <h2 className="text-3xl font-bold text-dark mb-6">
+        <div className="relative z-10 max-w-3xl mx-auto bg-accent-50/95 backdrop-blur-sm p-5 md:p-8 rounded-3xl border border-accent-200 shadow-2xl text-center">
+          <h2 className="text-xl md:text-2xl font-bold text-dark mb-3">
             Ready to Find Your Dream Home?
           </h2>
-          <p className="text-dark mb-8 text-lg">
+          <p className="text-dark mb-4 text-sm md:text-base">
             Contact GG Accommodation today to schedule a viewing or speak with one of our agents.
           </p>
-          <div className="space-y-4 max-w-md mx-auto">
-            <input
-              type="text"
-              name="fullName"
-              id="fullName"
-              placeholder="Full Name"
-              className="w-full px-4 py-3 text-white rounded-lg border border-accent-300 bg-accent-100 focus:outline-none focus:ring-2 focus:ring-accent transition-colors"
-            />
-            <input
-              type="email"
-              name="email"
-              id="email"
-              placeholder="Email Address"
-              className="w-full px-4 py-3 text-white rounded-lg border border-accent-300 bg-accent-100 focus:outline-none focus:ring-2 focus:ring-accent transition-colors"
-            />
-            <input
-              type="tel"
-              name="phone"
-              id="phone"
-              placeholder="Phone Number"
-              className="w-full px-4 py-3 text-white rounded-lg border border-accent-300 bg-accent-100 focus:outline-none focus:ring-2 focus:ring-accent transition-colors"
-            />
-            <textarea
-              name="message"
-              id="message"
-              placeholder="How can we help you?"
-              rows="4"
-              className="w-full px-4 py-3 text-white rounded-lg border border-accent-300 bg-accent-100 focus:outline-none focus:ring-2 focus:ring-accent transition-colors"
-            />
-            <Link
-              to="/contact"
-              className="w-full px-8 py-4 bg-dark text-white font-bold rounded-xl text-lg hover:bg-gray-800 transition-colors"
-            >
-              Send Message
-            </Link>
-          </div>
+          <ContactForm compact />
         </div>
       </section>
     </div>

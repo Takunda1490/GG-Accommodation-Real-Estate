@@ -42,8 +42,8 @@ export default function Register() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50 px-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-lg border border-gray-200">
+    <div className="flex items-center justify-center min-h-screen bg-gray-50 px-4 py-8">
+      <div className="max-w-md w-full bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-gray-200">
         <h2 className="text-2xl font-bold text-dark mb-2 text-center">Register</h2>
         {error && (
           <div className="text-red-600 text-sm mb-6 text-center">{error}</div>

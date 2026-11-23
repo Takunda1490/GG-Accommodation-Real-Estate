@@ -203,9 +203,9 @@ export default function Header() {
                 {link.label}
               </Link>
             ))}
-            <div className="pt-4 border-t border-gray-700 space-y-2">
+            <div className="pt-4 border-t border-gray-700 space-y-3">
               {/* Contact info (mobile) */}
-              <div className="flex items-center gap-2 text-sm text-gray-300 mb-4">
+              <div className="flex items-center gap-2 text-sm text-gray-300 mb-2">
                 <span className="text-accent">📞</span>
                 <span>(+71) 1234567890</span>
               </div>
@@ -221,7 +221,7 @@ export default function Header() {
                       key={i}
                       to={link.to}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="w-full text-left px-4 py-2 text-sm font-medium text-white bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors"
+                      className="block w-full px-4 py-3 text-sm font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors text-center"
                     >
                       {link.label}
                     </Link>
@@ -234,7 +234,7 @@ export default function Header() {
                       setMobileMenuOpen(false);
                       link.onClick?.();
                     }}
-                    className="w-full text-left px-4 py-2 text-sm font-medium text-white bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors"
+                    className="w-full px-4 py-3 text-sm font-semibold text-white bg-gray-800 rounded-lg hover:bg-gray-700 transition-colors text-center"
                   >
                     {link.label}
                   </button>

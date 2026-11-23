@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PropertyCard from '../components/PropertyCard';
-import propertyPlaceholder from '../assets/img-1.png';
+import propertyPlaceholder from '../assets/img-1.jpg';
 import { useAuth } from '../context/AuthContext';
 
 export default function Browse() {

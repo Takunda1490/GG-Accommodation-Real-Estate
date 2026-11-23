@@ -2,16 +2,16 @@ import { Link } from 'react-router-dom';
 
 export default function Footer() {
   return (
-    <footer className="mt-auto py-12 bg-dark border-t border-gray-700">
+    <footer className="mt-auto py-8 bg-dark border-t border-gray-700">
       {/* Footer container: dark background, top border, full width */}
       <div className="max-w-7xl mx-auto px-4">
 
         {/* Three-column grid on desktop, two columns on tablet, single column on mobile */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
 
           {/* Column 1: Brand + description */}
           <div className="lg:col-span-2">
-            <div className="flex items-center gap-2 mb-6">
+            <div className="flex items-center gap-2 mb-4">
               <span className="font-bold text-accent text-lg uppercase tracking-wide">
                 GG Accommodation
               </span>
@@ -25,10 +25,10 @@ export default function Footer() {
 
           {/* Column 2: Company navigation links */}
           <div>
-            <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mb-6">
+            <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mb-4">
               Company
             </h3>
-            <ul className="space-y-3">
+            <ul className="space-y-2">
               <li>
                 <Link to="/" className="text-gray-300 hover:text-accent transition-colors text-sm">
                   Home
@@ -59,10 +59,10 @@ export default function Footer() {
 
           {/* Column 3: Contact details (phone, email, address) */}
           <div>
-            <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mb-6">
+            <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mb-4">
               Contact Us
             </h3>
-            <ul className="space-y-3">
+            <ul className="space-y-2">
               <li className="flex items-center gap-3 text-gray-400 text-sm">
                 <span className="text-accent">📞</span>
                 (+71) 1234567890
@@ -80,7 +80,7 @@ export default function Footer() {
 
           {/* Column 4: Social media icons */}
           <div>
-            <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mb-6">
+            <h3 className="text-accent font-semibold text-sm uppercase tracking-wider mb-4">
               Follow Us
             </h3>
             <div className="flex gap-4">
@@ -109,7 +109,7 @@ export default function Footer() {
         </div>
 
         {/* Copyright bar at the bottom */}
-        <div className="border-t border-gray-700 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+        <div className="border-t border-gray-700 pt-4 flex flex-col md:flex-row justify-between items-center gap-2">
           <p className="text-accent text-sm">
             © 2026 GG Accommodation. All rights reserved.
           </p>

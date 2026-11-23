@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Carousel from '../components/Carousel';
 import costomerImg from '../assets/costomer-img.png';
-import leftQuoteIcon from '../assets/left-quote-icon.png';
 
 export default function News() {
   // --- Active news tab state ---
@@ -150,31 +149,38 @@ export default function News() {
               ))}
             </div>
 
-            <div className="relative mb-16">
-              <h3 className="text-2xl font-bold text-dark mb-8 text-center">Client Stories</h3>
+            <div className="relative mb-8">
+              <h3 className="text-2xl font-bold text-dark mb-4 text-center">Client Stories</h3>
               <Carousel autoPlay interval={5000} showControls={true} showDots={false}>
                 {testimonials.map((t, index) => (
-                  <div key={index} className="flex flex-col items-center gap-6 px-8 py-12">
-                    <div className="w-24 h-24 rounded-full overflow-hidden border border-gray-200 flex-shrink-0">
+                  <div key={index} className="flex flex-col items-center gap-3 px-8 py-4">
+                    <div className="w-16 h-16 rounded-full overflow-hidden border border-gray-200 flex-shrink-0">
                       <img
                         src={costomerImg}
                         alt={t.name}
                         className="w-full h-full object-cover"
                       />
                     </div>
-                    <h3 className="text-xl font-bold text-dark">{t.name}</h3>
-                    <p className="text-accent font-semibold text-sm uppercase tracking-wider">
+                    <h3 className="text-lg font-bold text-dark">{t.name}</h3>
+                    <p className="text-accent font-semibold text-xs uppercase tracking-wider">
                       {t.title}
                     </p>
-                    <p className="text-gray-600 text-center leading-relaxed max-w-lg">
+                    <p className="text-gray-600 text-center leading-relaxed max-w-lg text-sm">
                       "{t.text}"
                     </p>
-                    <div className="w-16 h-16 bg-gray-100 rounded flex items-center justify-center mt-4">
-                      <img
-                        src={leftQuoteIcon}
-                        alt="Quote"
-                        className="w-8 h-8"
-                      />
+                    <div className="flex gap-1 text-accent">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <svg
+                          key={star}
+                          className="w-3 h-3 fill-current"
+                          fill="currentColor"
+                          stroke="currentColor"
+                          viewBox="0 0 24 24"
+                          strokeWidth="2"
+                        >
+                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                      ))}
                     </div>
                   </div>
                 ))}

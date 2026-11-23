@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import aboutBg from '../assets/about-bg.png';
+import aboutBg from '../assets/about-bg.jpg';
 
 export default function About() {
   return (

@@ -37,15 +37,15 @@ export default function Login() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-gray-50 px-4">
-      <div className="max-w-md w-full bg-white p-8 rounded-2xl shadow-lg border border-gray-200">
+    <div className="flex items-center justify-center min-h-screen bg-gray-50 px-4 py-8">
+      <div className="max-w-md w-full bg-white p-6 md:p-8 rounded-2xl shadow-lg border border-gray-200">
         <h2 className="text-2xl font-bold text-dark mb-2 text-center">Login</h2>
         {error && <div className="text-red-600 text-sm mb-6 text-center">{error}</div>}
 
         {/* Google OAuth button */}
         <button
           onClick={() => handleOAuth('google')}
-          className="w-full flex items-center justify-center gap-2 px-4 py-3 mb-3 border border-gray-300 rounded-lg bg-white text-accent font-medium hover:bg-gray-50 transition-colors"
+          className="w-full flex items-center justify-center gap-2 px-4 py-3 mb-3 border border-gray-300 rounded-lg bg-white text-dark font-medium hover:bg-accent transition-colors"
         >
           <FontAwesomeIcon icon={faGoogle} className="w-5 h-5 flex-shrink-0" />
           Continue with Google

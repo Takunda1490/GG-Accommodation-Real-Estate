@@ -12,7 +12,7 @@ export default function PropertyCard({
   badge,
   ctaText = 'View Details',
   variant = 'card',
-  imageHeightClass = 'h-64',
+  imageHeightClass = 'h-48',
   className = '',
 }) {
   const formattedPrice =
@@ -64,15 +64,15 @@ export default function PropertyCard({
           </span>
         ) : null}
       </div>
-      <div className="p-6">
-        <h3 className="text-xl font-bold text-price flex items-baseline gap-2 mb-2">
-          <span className="text-accent text-2xl">$</span>
+      <div className="p-4">
+        <h3 className="text-lg font-bold text-price flex items-baseline gap-2 mb-1">
+          <span className="text-accent text-xl">$</span>
           {formattedPrice}
         </h3>
-        <h4 className="text-lg font-semibold text-dark mb-3">{title}</h4>
-        {description ? <p className="text-gray-600 text-sm mb-4">{description}</p> : null}
+        <h4 className="text-base font-semibold text-dark mb-2 min-h-[2.5rem] line-clamp-2">{title}</h4>
+        {description ? <p className="text-gray-600 text-xs mb-3 line-clamp-2 min-h-[2.5rem]">{description}</p> : null}
         {stats.length > 0 ? (
-          <div className={`flex gap-4 text-xs text-gray-500 ${description ? 'mb-4' : 'mb-6'}`}>
+          <div className={`flex gap-3 text-xs text-gray-500 ${description ? 'mb-3' : 'mb-4'} min-h-[1.5rem]`}>
             {stats.map((stat, i) => (
               <span key={i}>{stat}</span>
             ))}
@@ -80,7 +80,7 @@ export default function PropertyCard({
         ) : null}
         <Link
           to={to}
-          className="block w-full px-6 py-3 bg-dark text-white font-semibold rounded-xl text-center hover:bg-gray-800 transition-colors"
+          className="block w-full px-4 py-2 bg-dark text-white font-semibold rounded-lg text-center hover:bg-gray-800 transition-colors text-sm"
         >
           {ctaText}
         </Link>

@@ -1,4 +1,14 @@
 import React, { useState, useCallback } from 'react';
+import imageCompression from 'browser-image-compression';
+
+// --- Compression options for browser-image-compression ---
+const COMPRESSION_OPTIONS = {
+  maxSizeMB: 1,
+  maxWidthOrHeight: 1920,
+  useWebWorker: true,
+  fileType: 'image/jpeg',
+  initialQuality: 0.8,
+};
 
 const ImagePicker = ({ 
   propertyId, 
@@ -12,7 +22,7 @@ const ImagePicker = ({
   const [error, setError] = useState(null);
   const [dragOver, setDragOver] = useState(false);
 
-  // --- Upload a single image file to the API ---
+  // --- Upload a single image file to the API (with compression) ---
   const uploadImage = useCallback(async (file) => {
     if (!propertyId) {
       setError('Property ID is required');
@@ -23,8 +33,20 @@ const ImagePicker = ({
     setError(null);
 
     try {
+      // --- Compress image before upload ---
+      let fileToUpload = file;
+      if (file.type.startsWith('image/')) {
+        try {
+          fileToUpload = await imageCompression(file, COMPRESSION_OPTIONS);
+        } catch (compressionErr) {
+          // If compression fails, fall back to original file
+          console.warn('Image compression failed, using original:', compressionErr);
+          fileToUpload = file;
+        }
+      }
+
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', fileToUpload);
 
       const token = localStorage.getItem('accessToken');
       const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
@@ -220,8 +242,8 @@ const ImagePicker = ({
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
-          <span className="text-sm font-medium text-dark">{uploading ? 'Uploading...' : 'Drag & drop or click to upload'}</span>
-          <span className="text-xs text-gray-500">PNG, JPG up to 10MB</span>
+          <span className="text-sm font-medium text-dark">{uploading ? 'Compressing & Uploading...' : 'Drag & drop or click to upload'}</span>
+          <span className="text-xs text-gray-500">PNG, JPG up to 10MB • Auto-compressed to &lt;1MB</span>
         </label>
       </div>
 

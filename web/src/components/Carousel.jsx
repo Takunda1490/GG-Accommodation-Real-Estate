@@ -167,7 +167,7 @@ export default function Carousel({
           {React.Children.map(children, (child, index) => (
             <div
               key={index}
-              className="embla__slide flex-shrink-0"
+              className="embla__slide flex-shrink-0 flex items-center justify-center"
               style={{
                 width: slideWidth,
                 minWidth: slideWidth,
@@ -186,7 +186,7 @@ export default function Carousel({
       {/* Swipe hint for mobile */}
       {swipeHint && showSwipeHint && total > 1 && (
         <div
-          className="absolute bottom-8 md:bottom-10 left-1/2 -translate-x-1/2 z-30 pointer-events-none"
+          className="absolute bottom-24 md:bottom-28 left-1/2 -translate-x-1/2 z-30 pointer-events-none"
           style={swipeHintStyle}
           aria-hidden="true"
         >
@@ -202,13 +202,13 @@ export default function Carousel({
         </div>
       )}
 
-      {/* Prev / Next navigation buttons - responsive sizing */}
+      {/* Prev / Next navigation buttons - positioned at bottom */}
       {showControls && total > 1 && (
         <>
           <button
             onClick={() => emblaApi?.scrollPrev()}
             aria-label="Previous slide"
-            className="embla__button embla__button--prev absolute left-2 md:left-4 top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/95 backdrop-blur-sm text-dark flex items-center justify-center shadow-lg hover:bg-white hover:shadow-xl transition-all duration-200 z-20 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-30 disabled:pointer-events-none active:scale-95"
+            className="embla__button embla__button--prev absolute left-4 md:left-8 bottom-4 md:bottom-6 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/95 backdrop-blur-sm text-dark flex items-center justify-center shadow-lg hover:bg-white hover:shadow-xl transition-all duration-200 z-20 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-30 disabled:pointer-events-none active:scale-95"
             disabled={!emblaApi?.canScrollPrev()}
           >
             <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5" aria-hidden="true">
@@ -218,7 +218,7 @@ export default function Carousel({
           <button
             onClick={() => emblaApi?.scrollNext()}
             aria-label="Next slide"
-            className="embla__button embla__button--next absolute right-2 md:right-4 top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/95 backdrop-blur-sm text-dark flex items-center justify-center shadow-lg hover:bg-white hover:shadow-xl transition-all duration-200 z-20 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-30 disabled:pointer-events-none active:scale-95"
+            className="embla__button embla__button--next absolute right-4 md:right-8 bottom-4 md:bottom-6 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/95 backdrop-blur-sm text-dark flex items-center justify-center shadow-lg hover:bg-white hover:shadow-xl transition-all duration-200 z-20 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-30 disabled:pointer-events-none active:scale-95"
             disabled={!emblaApi?.canScrollNext()}
           >
             <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5" aria-hidden="true">
@@ -231,7 +231,7 @@ export default function Carousel({
       {/* Pagination dots - responsive */}
       {showDots && total > 1 && (
         <div
-          className="embla__dots absolute bottom-4 md:bottom-6 left-1/2 -translate-x-1/2 flex gap-2 md:gap-3 z-20"
+          className="embla__dots absolute bottom-16 md:bottom-20 inset-x-0 flex justify-center gap-2 md:gap-3 z-20"
           role="tablist"
           aria-label="Carousel pagination"
         >
