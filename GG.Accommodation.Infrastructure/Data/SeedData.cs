@@ -262,27 +262,36 @@ public static class SeedData
     private static async Task<Guid> GetSupabaseAuthIdAsync(AppDbContext context, string email)
     {
         // Query auth.users by email to get the Supabase auth GUID.
-        // If no auth user exists yet, return a new local GUID (the provisioning
-        // trigger will create a matching row when the user signs up).
-        var connection = context.Database.GetDbConnection();
-        var shouldClose = connection.State != System.Data.ConnectionState.Open;
-        if (shouldClose)
-            await connection.OpenAsync();
+        // If no auth user exists yet, or if the auth schema is not accessible,
+        // return a new local GUID (the provisioning trigger will create a matching
+        // row when the user signs up).
+        try
+        {
+            var connection = context.Database.GetDbConnection();
+            var shouldClose = connection.State != System.Data.ConnectionState.Open;
+            if (shouldClose)
+                await connection.OpenAsync();
 
-        await using var cmd = connection.CreateCommand();
-        cmd.CommandText = "SELECT id FROM auth.users WHERE email = @email";
-        var param = cmd.CreateParameter();
-        param.ParameterName = "@email";
-        param.Value = email;
-        cmd.Parameters.Add(param);
+            await using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT id FROM auth.users WHERE email = @email";
+            var param = cmd.CreateParameter();
+            param.ParameterName = "@email";
+            param.Value = email;
+            cmd.Parameters.Add(param);
 
-        var result = await cmd.ExecuteScalarAsync();
+            var result = await cmd.ExecuteScalarAsync();
 
-        if (shouldClose)
-            await connection.CloseAsync();
+            if (shouldClose)
+                await connection.CloseAsync();
 
-        if (result != null && result is Guid guid && guid != Guid.Empty)
-            return guid;
+            if (result != null && result is Guid guid && guid != Guid.Empty)
+                return guid;
+        }
+        catch (Exception)
+        {
+            // auth.users schema may not be accessible from this connection
+            // Fall through to generate a new GUID
+        }
 
         return Guid.NewGuid();
     }

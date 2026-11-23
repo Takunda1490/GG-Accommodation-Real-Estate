@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 
 export default function Carousel({
@@ -10,6 +10,7 @@ export default function Carousel({
   slidesToShow = 1,
   gap = '1rem',
   className = '',
+  swipeHint = true,
 }) {
   // --- Initialize Embla carousel with looping and dragging ---
   const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -18,11 +19,17 @@ export default function Carousel({
     slidesToScroll: 1,
     dragFree: false,
     containScroll: 'trimSnaps',
+    // Touch/mouse drag settings
+    dragThreshold: 10,
+    skipSnaps: false,
   });
 
   const [scrollSnaps, setScrollSnaps] = useState([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [showSwipeHint, setShowSwipeHint] = useState(false);
+  const dragStartRef = useRef(null);
 
   const total = React.Children.count(children);
 
@@ -53,6 +60,38 @@ export default function Carousel({
     emblaApi.on('scroll', updateProgress);
     return () => emblaApi.off('scroll', updateProgress);
   }, [emblaApi]);
+
+  // --- Drag state tracking for visual feedback ---
+  useEffect(() => {
+    if (!emblaApi) return;
+    const onPointerDown = () => {
+      setIsDragging(true);
+      dragStartRef.current = Date.now();
+    };
+    const onPointerUp = () => {
+      setIsDragging(false);
+      dragStartRef.current = null;
+    };
+    emblaApi.on('pointerDown', onPointerDown);
+    emblaApi.on('pointerUp', onPointerUp);
+    return () => {
+      emblaApi.off('pointerDown', onPointerDown);
+      emblaApi.off('pointerUp', onPointerUp);
+    };
+  }, [emblaApi]);
+
+  // --- Show swipe hint on mobile for first-time users ---
+  useEffect(() => {
+    if (!swipeHint || total <= 1) return;
+    const hasSeenHint = sessionStorage.getItem('carousel-swipe-hint');
+    if (!hasSeenHint) {
+      const timer = setTimeout(() => {
+        setShowSwipeHint(true);
+        sessionStorage.setItem('carousel-swipe-hint', 'true');
+      }, 1500);
+      return () => clearTimeout(timer);
+    }
+  }, [swipeHint, total]);
 
   // --- Autoplay with pause on interaction ---
   useEffect(() => {
@@ -100,15 +139,25 @@ export default function Carousel({
   // --- Calculate slide width based on slidesToShow ---
   const slideWidth = `calc((100% - ${gap} * ${slidesToShow - 1}) / ${slidesToShow})`;
 
+  // --- Touch swipe indicator animation ---
+  const swipeHintStyle = showSwipeHint ? {
+    opacity: 1,
+    transform: 'translateX(-50%) translateY(0)',
+  } : {
+    opacity: 0,
+    transform: 'translateX(-50%) translateY(10px)',
+  };
+
   return (
     <div className={`relative overflow-hidden ${className}`} role="region" aria-label="Carousel">
       {/* Carousel viewport with keyboard navigation */}
       <div
         ref={emblaRef}
-        className="embla__viewport overflow-hidden"
+        className="embla__viewport overflow-hidden touch-pan-x"
         onKeyDown={handleKeyDown}
         tabIndex={0}
         aria-roledescription="carousel"
+        style={{ touchAction: 'pan-y pinch-zoom' }}
       >
         <div
           className="embla__container flex"
@@ -134,13 +183,32 @@ export default function Carousel({
         </div>
       </div>
 
+      {/* Swipe hint for mobile */}
+      {swipeHint && showSwipeHint && total > 1 && (
+        <div
+          className="absolute bottom-8 md:bottom-10 left-1/2 -translate-x-1/2 z-30 pointer-events-none"
+          style={swipeHintStyle}
+          aria-hidden="true"
+        >
+          <div className="flex items-center gap-2 px-4 py-2 bg-white/90 backdrop-blur-sm rounded-full shadow-lg text-dark text-sm font-medium animate-bounce-subtle">
+            <svg className="w-5 h-5 animate-swipe" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Swipe</span>
+            <svg className="w-5 h-5 animate-swipe-reverse" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        </div>
+      )}
+
       {/* Prev / Next navigation buttons - responsive sizing */}
       {showControls && total > 1 && (
         <>
           <button
             onClick={() => emblaApi?.scrollPrev()}
             aria-label="Previous slide"
-            className="embla__button embla__button--prev absolute left-0 top-1/2 -translate-y-1/2 -translate-x-3 md:-translate-x-4 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/95 backdrop-blur-sm text-dark flex items-center justify-center shadow-lg hover:bg-white hover:shadow-xl transition-all duration-200 z-20 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-30 disabled:pointer-events-none"
+            className="embla__button embla__button--prev absolute left-2 md:left-4 top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/95 backdrop-blur-sm text-dark flex items-center justify-center shadow-lg hover:bg-white hover:shadow-xl transition-all duration-200 z-20 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-30 disabled:pointer-events-none active:scale-95"
             disabled={!emblaApi?.canScrollPrev()}
           >
             <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5" aria-hidden="true">
@@ -150,7 +218,7 @@ export default function Carousel({
           <button
             onClick={() => emblaApi?.scrollNext()}
             aria-label="Next slide"
-            className="embla__button embla__button--next absolute right-0 top-1/2 -translate-y-1/2 translate-x-3 md:translate-x-4 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/95 backdrop-blur-sm text-dark flex items-center justify-center shadow-lg hover:bg-white hover:shadow-xl transition-all duration-200 z-20 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-30 disabled:pointer-events-none"
+            className="embla__button embla__button--next absolute right-2 md:right-4 top-1/2 -translate-y-1/2 w-10 h-10 md:w-12 md:h-12 rounded-full bg-white/95 backdrop-blur-sm text-dark flex items-center justify-center shadow-lg hover:bg-white hover:shadow-xl transition-all duration-200 z-20 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 disabled:opacity-30 disabled:pointer-events-none active:scale-95"
             disabled={!emblaApi?.canScrollNext()}
           >
             <svg className="w-5 h-5 md:w-6 md:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5" aria-hidden="true">
@@ -177,17 +245,17 @@ export default function Carousel({
               className={`embla__dot w-2 h-2 md:w-2.5 md:h-2.5 rounded-full transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 ${
                 index === selectedIndex
                   ? 'bg-accent scale-125 shadow-md'
-                  : 'bg-gray-300 hover:bg-gray-400'
+                  : 'bg-gray-300 hover:bg-gray-400 dark:bg-gray-600 dark:hover:bg-gray-500'
               }`}
             />
           ))}
         </div>
       )}
 
-      {/* Optional: Scroll progress bar */}
+      {/* Scroll progress bar */}
       {total > 1 && (
         <div
-          className="absolute bottom-0 left-0 h-1 bg-gray-100 z-10"
+          className="absolute bottom-0 left-0 h-1 bg-gray-100 dark:bg-gray-700 z-10"
           role="progressbar"
           aria-valuenow={Math.round(scrollProgress * 100)}
           aria-valuemin={0}
@@ -199,6 +267,11 @@ export default function Carousel({
             style={{ width: `${scrollProgress * 100}%` }}
           />
         </div>
+      )}
+
+      {/* Drag visual feedback overlay */}
+      {isDragging && (
+        <div className="absolute inset-0 bg-black/5 pointer-events-none z-10" aria-hidden="true" />
       )}
     </div>
   );

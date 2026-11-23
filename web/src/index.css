@@ -1,8 +1,7 @@
 /* ==========================================================================
-   Font imports (Google Fonts)
+   Font imports (Google Fonts with font-display: swap for performance)
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css?family=Rajdhani:300,400,500,600,700');
-@import url('https://fonts.googleapis.com/css?family=Poppins:100,100i,200,200i,300,300i,400,400i,500,500i,600,600i,700,700i,800,800i,900,900i');
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap');
 
 /* ==========================================================================
    Tailwind CSS v4
@@ -32,8 +31,8 @@
   --color-white: #fffcf4;
   --color-black: #111111;
   --color-price: #111111;
-  --font-rajdhani: 'Rajdhani', sans-serif;
-  --font-poppins: 'Poppins', sans-serif;
+  --font-rajdhani: 'Rajdhani', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-poppins: 'Poppins', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 /* ==========================================================================
    Dark mode theme overrides ([data-theme="dark"])
@@ -597,6 +596,29 @@ select:focus {
 .space-y-3 > * + * { margin-top: 0.75rem; }
 .space-y-4 > * + * { margin-top: 1rem; }
 .space-y-6 > * + * { margin-top: 1.5rem; }
+
+/* ==========================================================================
+   Carousel Animations
+   ========================================================================== */
+@keyframes swipe-hint {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(8px); }
+}
+@keyframes swipe-hint-reverse {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-8px); }
+}
+@keyframes bounce-subtle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.animate-swipe { animation: swipe-hint 1.5s ease-in-out infinite; }
+.animate-swipe-reverse { animation: swipe-hint-reverse 1.5s ease-in-out infinite; }
+.animate-bounce-subtle { animation: bounce-subtle 2s ease-in-out infinite; }
+
+/* Touch action for carousel */
+.touch-pan-x { touch-action: pan-y pinch-zoom; }
 
 /* Display utilities */
 .hidden { display: none; }

@@ -36,12 +36,14 @@ public class AppDbContext : DbContext
         // ============================================================
         // Soft delete query filters (IsDeleted = false)
         // ============================================================
-        modelBuilder.Entity<User>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<Property>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<Lease>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<PropertyImage>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<Notification>().HasQueryFilter(e => !e.IsDeleted);
-        modelBuilder.Entity<Payment>().HasQueryFilter(e => !e.IsDeleted);
+        // Use IsDeleted != true to handle potential NULL values in existing data
+        // (NULL != true evaluates to true in PostgreSQL, so NULLs are included)
+        modelBuilder.Entity<User>().HasQueryFilter(e => e.IsDeleted != true);
+        modelBuilder.Entity<Property>().HasQueryFilter(e => e.IsDeleted != true);
+        modelBuilder.Entity<Lease>().HasQueryFilter(e => e.IsDeleted != true);
+        modelBuilder.Entity<PropertyImage>().HasQueryFilter(e => e.IsDeleted != true);
+        modelBuilder.Entity<Notification>().HasQueryFilter(e => e.IsDeleted != true);
+        modelBuilder.Entity<Payment>().HasQueryFilter(e => e.IsDeleted != true);
 
         // ============================================================
         // Entity configurations
