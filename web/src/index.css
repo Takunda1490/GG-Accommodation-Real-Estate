@@ -612,6 +612,10 @@ select:focus {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-4px); }
 }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 .animate-swipe { animation: swipe-hint 1.5s ease-in-out infinite; }
 .animate-swipe-reverse { animation: swipe-hint-reverse 1.5s ease-in-out infinite; }

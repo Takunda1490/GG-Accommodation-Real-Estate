@@ -51,9 +51,12 @@ export function AuthProvider({ children }) {
   };
 
   // --- Sign in with email + password ---
+  // Returns the Supabase auth response so callers can inspect the user (e.g. role)
+  // and decide where to redirect after sign-in.
   const signInEmail = async (email, password) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    return data;
   };
 
   // --- Sign out the current user ---

@@ -1,13 +1,13 @@
-import { useState } from 'react';
-import { useDarkMode } from '../context/DarkModeContext';
+﻿import { useDarkMode } from '../context/DarkModeContext';
 
 // --- Theme toggle button ---
-// Cycles through system → light → dark → system on each click.
+// Cycles through system -> light -> dark -> system on each click.
 // Shows sun icon in dark mode, moon icon in light mode/system.
-export default function ThemeToggle() {
+// When compact=true, uses the small icon-button style (matches mobile search/bell).
+export default function ThemeToggle({ compact = false }) {
   const { theme, resolvedTheme, setTheme } = useDarkMode();
 
-  // Cycle order: system → light → dark → system
+  // Cycle order: system -> light -> dark -> system
   const cycleOrder = ['system', 'light', 'dark'];
   const currentIndex = cycleOrder.indexOf(theme);
   const nextTheme = cycleOrder[(currentIndex + 1) % cycleOrder.length];
@@ -45,15 +45,22 @@ export default function ThemeToggle() {
   // Pick icon based on resolved theme
   const icon = resolvedTheme === 'dark' ? sunIcon : theme === 'system' ? systemIcon : moonIcon;
 
+  // Button style: compact matches mobile search/bell icons (w-8 h-8 bg-gray-700);
+  // default is the larger transparent style used on desktop.
+  const baseClasses = compact
+    ? 'w-8 h-8 rounded-full bg-gray-700 text-accent flex items-center justify-center hover:bg-gray-600 transition-colors'
+    : 'w-10 h-10 rounded-full bg-transparent border-none text-accent hover:text-white hover:bg-gray-800 transition-all duration-200 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2';
+
   return (
     <button
       onClick={handleClick}
       aria-label={`Switch theme (currently ${labels[theme]})`}
       title={`Theme: ${labels[theme]} (click to switch to ${labels[nextTheme]}))`}
-      className="w-10 h-10 rounded-full bg-transparent border-none text-accent hover:text-white hover:bg-gray-800 transition-all duration-200 flex items-center justify-center focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
+      className={baseClasses}
     >
       {icon}
       <span className="sr-only">{labels[theme]} mode</span>
     </button>
   );
 }
+

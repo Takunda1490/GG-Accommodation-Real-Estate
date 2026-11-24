@@ -1,4 +1,4 @@
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+﻿import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import NotificationBell from './NotificationBell';
 import ThemeToggle from './ThemeToggle';
@@ -6,11 +6,11 @@ import { useAuth } from '../context/AuthContext';
 
 export default function Header() {
   // --- Auth & state ---
-  const { user, signOut, loading } = useAuth();
+  const { user, signOut, loading, role } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [unreadCount] = useState(0);
 
   // Render nothing while auth state is still loading
   if (loading) return null;
@@ -18,6 +18,8 @@ export default function Header() {
   // --- Desktop nav links (always visible links) ---
   const navLinks = [
     { to: '/', label: 'Home' },
+    // Admins get a direct link to the admin console dashboard
+    ...(role === 'Admin' ? [{ to: '/admin', label: 'Dashboard' }] : []),
     { to: '/about', label: 'About' },
     { to: '/service', label: 'Services' },
     { to: '/news', label: 'News' },
@@ -172,6 +174,8 @@ export default function Header() {
                 <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 border-2 border-dark"></span>
               )}
             </Link>
+            {/* Theme toggle button */}
+            <ThemeToggle compact />
             {/* Hamburger icon */}
             <button
               className="w-8 h-8 rounded-full bg-gray-700 text-white flex items-center justify-center hover:bg-gray-600 transition-colors"
@@ -206,11 +210,11 @@ export default function Header() {
             <div className="pt-4 border-t border-gray-700 space-y-3">
               {/* Contact info (mobile) */}
               <div className="flex items-center gap-2 text-sm text-gray-300 mb-2">
-                <span className="text-accent">📞</span>
+                <span className="text-accent">ðŸ“ž</span>
                 <span>(+71) 1234567890</span>
               </div>
               <div className="flex items-center gap-2 text-sm text-gray-300 mb-4">
-                <span className="text-accent">✉️</span>
+                <span className="text-accent">âœ‰ï¸</span>
                 <span>info@ggaccommodation.com</span>
               </div>
               {/* Auth action links (mobile) */}
@@ -247,3 +251,4 @@ export default function Header() {
     </header>
   );
 }
+

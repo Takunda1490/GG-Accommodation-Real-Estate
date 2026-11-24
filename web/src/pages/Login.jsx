@@ -29,8 +29,10 @@ export default function Login() {
     e.preventDefault();
     setError('');
     try {
-      await signInEmail(email, password);
-      navigate('/');
+      const { data } = await signInEmail(email, password);
+      // Admins go to the admin dashboard; everyone else goes home.
+      const role = data?.user?.app_metadata?.app_role ?? data?.user?.user_metadata?.role;
+      navigate(role === 'Admin' ? '/admin' : '/');
     } catch (err) {
       setError(err.message || 'Email sign-in failed');
     }

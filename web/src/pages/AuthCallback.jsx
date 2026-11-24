@@ -1,22 +1,31 @@
-import { useEffect } from 'react';
+﻿import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 
 // --- OAuth callback page: handles redirect from external auth providers ---
+// After an OAuth sign-in (Google, GitHub), Supabase redirects here with the
+// session in the URL hash fragment. onAuthStateChange fires once Supabase has
+// processed that fragment and restored the session, so we rely on it rather
+// than getSession() (which may race against the hash processing).
 export default function AuthCallback() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    // Check if a valid session exists after OAuth redirect
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (error || !session) {
-        // No valid session — send user back to login
-        navigate('/login');
-      } else {
-        // Valid session — send user to home
-        navigate('/');
-      }
-    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, sess) => {
+        if (event === 'SIGNED_IN' && sess) {
+          // Clear the OAuth hash fragment so the URL doesn't end in "#..."
+          window.location.hash = '';
+          const role =
+            sess.user.app_metadata?.app_role ??
+            sess.user.user_metadata?.role;
+          navigate(role === 'Admin' ? '/admin' : '/', { replace: true });
+        } else if (event === 'SIGNED_OUT' || event === 'USER_DELETED') {
+          navigate('/login', { replace: true });
+        }
+      },
+    );
+    return () => subscription.unsubscribe();
   }, [navigate]);
 
   // Placeholder content shown briefly during the redirect

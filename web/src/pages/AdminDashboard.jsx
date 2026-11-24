@@ -1,128 +1,175 @@
-import { useAuth } from '../context/AuthContext';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { apiFetch } from '../lib/api';
+import PageHeader from '../components/admin/PageHeader';
+import StatCard from '../components/admin/StatCard';
+import StatusBadge from '../components/admin/StatusBadge';
 
 export default function AdminDashboard() {
-  const { user, role, signOut } = useAuth();
   const [properties, setProperties] = useState([]);
   const [leases, setLeases] = useState([]);
   const [totalUsers, setTotalUsers] = useState(0);
-  const [pendingApprovals, setPendingApprovals] = useState(0);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  // Fetch admin dashboard stats from the .NET API
+  // Fetch admin dashboard stats from the .NET API.
+  // Bug fixes:
+  //  - "Total Users" now reflects GET /api/users (was property count).
+  //  - "Pending Approvals" is relabeled "Unread Notifications" — the
+  //    /api/notifications/unread/count endpoint returns the current admin's
+  //    unread count, not a system-wide approvals queue.
   useEffect(() => {
-    const fetchAdminData = async () => {
-      let propsData = [];
-      let leasesData = [];
+    const load = async () => {
       try {
-        const token = (await supabase.auth.getSession()).data.session?.access_token;
-        const headers = { Authorization: `Bearer ${token}` };
-
-        const [propsRes, leasesRes, notificationsRes] = await Promise.all([
-          fetch('/api/properties', { headers }),
-          fetch('/api/leases', { headers }),
-          fetch('/api/notifications/unread/count', { headers }),
+        const [propsData, leasesData, usersData, unreadData] = await Promise.all([
+          apiFetch('/api/properties').catch(() => []),
+          apiFetch('/api/leases').catch(() => []),
+          apiFetch('/api/users').catch(() => []),
+          apiFetch('/api/notifications/unread/count').catch(() => 0),
         ]);
-
-        if (propsRes.ok) {
-          propsData = await propsRes.json();
-          setProperties(Array.isArray(propsData) ? propsData : []);
-        }
-        if (leasesRes.ok) {
-          leasesData = await leasesRes.json();
-          setLeases(Array.isArray(leasesData) ? leasesData : []);
-        }
-        if (notificationsRes.ok) {
-          setPendingApprovals(await notificationsRes.json());
-        }
-
-        setTotalUsers(propsData.length);
+        setProperties(Array.isArray(propsData) ? propsData : []);
+        setLeases(Array.isArray(leasesData) ? leasesData : []);
+        setTotalUsers(Array.isArray(usersData) ? usersData.length : 0);
+        setUnreadCount(typeof unreadData === 'number' ? unreadData : 0);
       } catch (err) {
         console.error('Failed to fetch admin data:', err);
       } finally {
         setLoading(false);
       }
     };
-
-    fetchAdminData();
+    load();
   }, []);
 
   const activeLeases = leases.filter((l) => l.status === 'Active').length;
   const totalProperties = properties.length;
 
+  const recentProperties = properties.slice(0, 5);
+  const recentLeases = leases
+    .filter((l) => l.status === 'Active')
+    .slice(0, 5);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-dark">Admin Dashboard</h1>
-        <p className="text-gray-500 mt-1">
-          Welcome, {user?.email} ({role})
-        </p>
+    <div className="max-w-7xl mx-auto">
+      <PageHeader
+        title="Admin Dashboard"
+        subtitle="System overview and quick access to management tools."
+      />
+
+      {/* Stats */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
+        <StatCard
+          label="Total Users"
+          value={loading ? '—' : totalUsers}
+          icon="♟"
+          hint="Registered accounts"
+        />
+        <StatCard
+          label="Total Properties"
+          value={loading ? '—' : totalProperties}
+          icon="🏠"
+          hint="All listings"
+        />
+        <StatCard
+          label="Active Leases"
+          value={loading ? '—' : activeLeases}
+          icon="📄"
+          hint={`of ${leases.length} total`}
+        />
+        <StatCard
+          label="Unread Notifications"
+          value={loading ? '—' : unreadCount}
+          accent
+          icon="🔔"
+          hint="Your unread items"
+          to="/notifications"
+        />
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-        <div className="bg-white p-6 rounded-xl shadow border border-gray-200">
-          <h3 className="text-sm font-medium text-gray-500">Total Users</h3>
-          <p className="text-3xl font-bold text-dark mt-2">{totalUsers}</p>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow border border-gray-200">
-          <h3 className="text-sm font-medium text-gray-500">Total Properties</h3>
-          <p className="text-3xl font-bold text-dark mt-2">{totalProperties}</p>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow border border-gray-200">
-          <h3 className="text-sm font-medium text-gray-500">Active Leases</h3>
-          <p className="text-3xl font-bold text-dark mt-2">{activeLeases}</p>
-        </div>
-        <div className="bg-white p-6 rounded-xl shadow border border-gray-200">
-          <h3 className="text-sm font-medium text-gray-500">Pending Approvals</h3>
-          <p className="text-3xl font-bold text-accent mt-2">{pendingApprovals}</p>
-        </div>
+      {/* Quick actions */}
+      <div className="flex flex-wrap gap-3 mb-6">
+        <Link
+          to="/admin/users"
+          className="px-4 py-2 bg-accent text-black font-medium rounded-lg hover:bg-accent-dark transition-colors"
+        >
+          Manage Users
+        </Link>
+        <Link
+          to="/admin/properties"
+          className="px-4 py-2 bg-dark text-white font-medium rounded-lg hover:bg-gray-800 transition-colors"
+        >
+          All Properties
+        </Link>
+        <Link
+          to="/admin/leases"
+          className="px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
+        >
+          All Leases
+        </Link>
       </div>
 
-      {/* Quick Actions */}
-      <div className="mt-8">
-        <h2 className="text-xl font-semibold text-dark mb-4">Quick Actions</h2>
-        <div className="flex flex-wrap gap-4">
-          <Link
-            to="/admin/users"
-            className="px-4 py-2 bg-accent text-black font-medium rounded-lg hover:bg-accent-dark transition-colors"
-          >
-            Manage Users
-          </Link>
-          <Link
-            to="/admin/properties"
-            className="px-4 py-2 bg-dark text-white font-medium rounded-lg hover:bg-gray-800 transition-colors"
-          >
-            All Properties
-          </Link>
-          <Link
-            to="/admin/leases"
-            className="px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
-          >
-            All Leases
-          </Link>
-          <button
-            onClick={signOut}
-            className="px-4 py-2 border border-red-300 text-red-700 font-medium rounded-lg hover:bg-red-50 transition-colors"
-          >
-            Sign Out
-          </button>
+      {/* Recent lists (real data, no new endpoints) */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Recent properties */}
+        <div className="bg-white rounded-xl shadow border border-gray-200 overflow-hidden">
+          <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-dark">Recent Properties</h2>
+            <Link to="/admin/properties" className="text-sm text-accent hover:underline">
+              View all
+            </Link>
+          </div>
+          {loading ? (
+            <div className="p-8 text-center text-gray-500">Loading...</div>
+          ) : recentProperties.length === 0 ? (
+            <div className="p-8 text-center text-gray-500">No properties.</div>
+          ) : (
+            <ul className="divide-y divide-gray-200">
+              {recentProperties.map((p) => (
+                <li key={p.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-dark truncate">{p.title}</p>
+                    <p className="text-xs text-gray-500">
+                      {p.address?.city}
+                      {p.address?.state ? `, ${p.address.state}` : ''}
+                    </p>
+                  </div>
+                  <StatusBadge status={p.status} />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-      </div>
 
-      {/* Recent Activity Placeholder */}
-      <div className="mt-8 bg-white rounded-xl shadow border border-gray-200 overflow-hidden">
-        <div className="p-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-dark">Recent Activity</h2>
-        </div>
-        <div className="p-4 text-center text-gray-500">
-          {loading
-            ? 'Loading...'
-            : properties.length === 0 && leases.length === 0
-              ? 'No recent activity to display.'
-              : 'Connect to API to fetch detailed activity.'}
+        {/* Recent active leases */}
+        <div className="bg-white rounded-xl shadow border border-gray-200 overflow-hidden">
+          <div className="p-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-dark">Active Leases</h2>
+            <Link to="/admin/leases" className="text-sm text-accent hover:underline">
+              View all
+            </Link>
+          </div>
+          {loading ? (
+            <div className="p-8 text-center text-gray-500">Loading...</div>
+          ) : recentLeases.length === 0 ? (
+            <div className="p-8 text-center text-gray-500">No active leases.</div>
+          ) : (
+            <ul className="divide-y divide-gray-200">
+              {recentLeases.map((l) => (
+                <li key={l.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-medium text-dark truncate">
+                      {l.tenantName ?? l.tenantId}
+                    </p>
+                    <p className="text-xs text-gray-500 truncate">
+                      {l.propertyTitle ?? l.propertyId}
+                    </p>
+                  </div>
+                  <span className="text-dark font-medium whitespace-nowrap">
+                    ${l.rentAmount?.toLocaleString() ?? '0.00'}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </div>

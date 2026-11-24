@@ -1,164 +1,178 @@
+import { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Link } from 'react-router-dom';
-import { useState, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { apiFetch } from '../lib/api';
+import { useToast } from '../context/ToastContext';
+import PageHeader from '../components/admin/PageHeader';
+import DataTable from '../components/admin/DataTable';
+import ConfirmDialog from '../components/admin/ConfirmDialog';
 
-const ROLE_LABELS = { 0: 'Agent', 1: 'Admin', 2: 'Landlord', 3: 'Tenant' };
+// Role strings match the API's Role enum (Agent/Admin/Landlord/Tenant) and
+// UserDto.Role, which is a string. The PATCH endpoint parses with
+// Enum.TryParse(..., ignoreCase: true) against UpdateUserRoleRequest(string Role).
+const ROLES = ['Agent', 'Admin', 'Landlord', 'Tenant'];
 
 export default function AdminUsers() {
-  const { user, role, signOut } = useAuth();
+  const { user } = useAuth();
+  const { success, error: toastError } = useToast();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [pendingRole, setPendingRole] = useState(null); // { id, newRole } awaiting confirm
 
   useEffect(() => {
-    const fetchUsers = async () => {
+    const load = async () => {
       try {
-        const token = (await supabase.auth.getSession()).data.session?.access_token;
-        const res = await fetch('/api/users', {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setUsers(Array.isArray(data) ? data : []);
-        } else {
-          setError(`Failed to load users (${res.status})`);
-        }
+        const data = await apiFetch('/api/users');
+        setUsers(Array.isArray(data) ? data : []);
       } catch (err) {
-        setError(err.message);
-        console.error('Failed to fetch users:', err);
+        setError(err.message || 'Failed to load users');
       } finally {
         setLoading(false);
       }
     };
-    fetchUsers();
+    load();
   }, []);
 
-  const handleUpdateRole = async (id, newRole) => {
-    if (!confirm(`Change this user's role to ${ROLE_LABELS[newRole]}?`)) return;
+  const applyRole = async (id, newRole) => {
     try {
-      const token = (await supabase.auth.getSession()).data.session?.access_token;
-      const res = await fetch(`/api/users/${id}/role`, {
+      await apiFetch(`/api/users/${id}/role`, {
         method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ role: newRole }),
+        body: { role: newRole }, // string role — matches API contract
       });
-      if (res.ok) {
-        setUsers(users.map((u) => (u.id === id ? { ...u, role: newRole } : u)));
-      } else {
-        alert('Failed to update role');
-      }
+      setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, role: newRole } : u)));
+      success('User role updated');
     } catch (err) {
-      alert('Failed to update role');
-      console.error(err);
+      toastError(err.message || 'Failed to update role');
+      throw err;
+    } finally {
+      setPendingRole(null);
     }
+  };
+
+  const handleRoleChange = (u, newRole) => {
+    if (newRole === u.role) return;
+    if (u.id === user?.id) {
+      toastError('You cannot change your own role');
+      return;
+    }
+    setPendingRole({ id: u.id, newRole, email: u.email });
   };
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8 text-center text-gray-500">
-        Loading users...
+      <div className="max-w-7xl mx-auto">
+        <PageHeader title="Manage Users" />
+        <DataTable loading columns={[]} data={[]} />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8 text-center text-red-600">
-        <p>{error}</p>
-        <button onClick={() => setError(null)} className="mt-4 text-accent underline">
-          Retry
-        </button>
+      <div className="max-w-7xl mx-auto">
+        <PageHeader title="Manage Users" />
+        <div className="bg-white rounded-xl shadow border border-gray-200 p-8 text-center text-red-600">
+          <p>{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="mt-4 text-accent underline"
+          >
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
 
+  const columns = [
+    {
+      key: 'fullName',
+      header: 'Name',
+      sortable: true,
+      sortValue: (u) => u.fullName || u.email,
+      render: (u) => (
+        <span className="font-medium text-dark">
+          {u.fullName || u.email.split('@')[0]}
+        </span>
+      ),
+    },
+    {
+      key: 'email',
+      header: 'Email',
+      sortable: true,
+      render: (u) => <span className="text-gray-600">{u.email}</span>,
+    },
+    {
+      key: 'role',
+      header: 'Role',
+      sortable: true,
+      render: (u) => {
+        const isSelf = u.id === user?.id;
+        return (
+          <select
+            value={u.role}
+            disabled={isSelf}
+            onChange={(e) => handleRoleChange(u, e.target.value)}
+            aria-label={`Role for ${u.email}`}
+            className={`px-2 py-1 text-xs bg-gray-100 border border-gray-300 rounded focus:ring-2 focus:ring-accent outline-none ${
+              isSelf ? 'opacity-50 cursor-not-allowed' : ''
+            }`}
+          >
+            {ROLES.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (u) => {
+        const isSelf = u.id === user?.id;
+        if (isSelf) return <span className="text-xs text-gray-400">You</span>;
+        return (
+          <button
+            className="px-3 py-1 text-sm border border-red-200 text-red-600 rounded hover:bg-red-50 transition-colors"
+            onClick={() => setPendingRole({ id: u.id, newRole: 'Tenant', email: u.email })}
+          >
+            Reset to Tenant
+          </button>
+        );
+      },
+    },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-dark">Manage Users</h1>
-          <p className="text-gray-500 mt-1">
-            View and update user roles. Welcome, {user?.email} ({role})
-          </p>
-        </div>
-        <Link
-          to="/admin/dashboard"
-          className="px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 transition-colors"
-        >
-          Back to Dashboard
-        </Link>
-      </div>
+    <div className="max-w-7xl mx-auto">
+      <PageHeader
+        title="Manage Users"
+        subtitle={`View and update user roles (${users.length} users).`}
+      />
 
-      <div className="bg-white rounded-xl shadow border border-gray-200 overflow-hidden">
-        <div className="p-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-dark">Users ({users.length})</h2>
-        </div>
+      <DataTable
+        columns={columns}
+        data={users}
+        search={{ placeholder: 'Search by name or email', text: (u) => `${u.fullName || ''} ${u.email}` }}
+        emptyText="No users found."
+      />
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead className="bg-gray-50">
-              <tr>
-                <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase">
-                  Name
-                </th>
-                <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase">
-                  Email
-                </th>
-                <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase">
-                  Role
-                </th>
-                <th className="px-4 py-3 text-xs font-medium text-gray-500 uppercase">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-200">
-              {users.map((u) => (
-                <tr key={u.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-4 font-medium text-dark">
-                    {u.fullName || u.email.split('@')[0]}
-                  </td>
-                  <td className="px-4 py-4 text-gray-600">{u.email}</td>
-                  <td className="px-4 py-4">
-                    <select
-                      value={u.role ?? 3}
-                      onChange={(e) => handleUpdateRole(u.id, Number(e.target.value))}
-                      className="px-2 py-1 text-xs bg-gray-100 border border-gray-300 rounded focus:ring-2 focus:ring-accent outline-none"
-                    >
-                      {Object.entries(ROLE_LABELS).map(([val, label]) => (
-                        <option key={val} value={val}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                  <td className="px-4 py-4">
-                    {u.id !== user?.id && (
-                      <button
-                        className="px-3 py-1 text-sm border border-red-200 text-red-600 rounded hover:bg-red-50 transition-colors"
-                        onClick={() => handleUpdateRole(u.id, 3)}
-                      >
-                        Reset to Tenant
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {users.length === 0 && (
-                <tr>
-                  <td colSpan="4" className="px-4 py-8 text-center text-gray-500">
-                    No users found.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <ConfirmDialog
+        open={!!pendingRole}
+        title="Change user role"
+        message={
+          pendingRole
+            ? `Change ${pendingRole.email} to ${pendingRole.newRole}?`
+            : ''
+        }
+        confirmLabel="Change Role"
+        onCancel={() => setPendingRole(null)}
+        onConfirm={() =>
+          pendingRole && applyRole(pendingRole.id, pendingRole.newRole)
+        }
+      />
     </div>
   );
 }
