@@ -32,7 +32,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Register EF Core DbContext with PostgreSQL (Npgsql)
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection"))
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("DefaultConnection"),
+        npgsql => npgsql.EnableRetryOnFailure(3)
+    )
 );
 
 // Register repositories (Dependency Injection)
