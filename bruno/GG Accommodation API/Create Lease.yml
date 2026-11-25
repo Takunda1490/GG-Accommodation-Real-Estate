@@ -1,0 +1,22 @@
+info:
+  name: Create Lease
+  type: http
+  seq: 15
+
+http:
+  method: POST
+  url: "{{baseUrl}}/api/leases"
+  headers:
+    - name: Authorization
+      value: "Bearer {{accessToken}}"
+  body:
+    type: json
+    data: '{"propertyId": "{{propertyId}}", "tenantId": "{{tenantId}}", "startDate": "2024-01-01T00:00:00Z", "endDate": "2024-12-31T23:59:59Z", "monthlyRent": 2500, "securityDeposit": 2500}'
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false
