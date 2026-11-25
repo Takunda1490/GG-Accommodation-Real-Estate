@@ -29,6 +29,8 @@ import AdminAllLeases from './pages/AdminAllLeases';
 import LandlordCreateProperty from './pages/LandlordCreateProperty';
 import TenantPayments from './pages/TenantPayments';
 import AdminLayout from './components/admin/AdminLayout';
+import AgentLayout from './components/agent/AgentLayout';
+import LandlordLayout from './components/landlord/LandlordLayout';
 
 // --- Root application component ---
 // Defines the overall page shell (Header + main + Footer) and all application routes.
@@ -43,6 +45,24 @@ function App() {
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/properties" element={<AdminAllProperties />} />
             <Route path="/admin/leases" element={<AdminAllLeases />} />
+          </Route>
+        </Route>
+
+        {/* Agent console: own shell, no marketing Header/Footer */}
+        <Route element={<ProtectedRoute allowedRoles={['Agent', 'Admin']} />}>
+          <Route element={<AgentLayout />}>
+            <Route path="/agent" element={<AgentDashboard />} />
+            <Route path="/agent/properties/new" element={<AgentCreateProperty />} />
+            <Route path="/agent/properties/:id/edit" element={<AgentEditProperty />} />
+            <Route path="/agent/leases" element={<AgentLeases />} />
+          </Route>
+        </Route>
+
+        {/* Landlord console: own shell, no marketing Header/Footer */}
+        <Route element={<ProtectedRoute allowedRoles={['Landlord', 'Admin']} />}>
+          <Route element={<LandlordLayout />}>
+            <Route path="/landlord" element={<LandlordDashboard />} />
+            <Route path="/landlord/properties/new" element={<LandlordCreateProperty />} />
           </Route>
         </Route>
 
@@ -75,18 +95,6 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/notifications" element={<NotificationCenter />} />
-          </Route>
-
-          <Route element={<ProtectedRoute allowedRoles={['Agent', 'Admin']} />}>
-            <Route path="/agent" element={<AgentDashboard />} />
-            <Route path="/agent/properties/new" element={<AgentCreateProperty />} />
-            <Route path="/agent/properties/:id/edit" element={<AgentEditProperty />} />
-            <Route path="/agent/leases" element={<AgentLeases />} />
-          </Route>
-
-          <Route element={<ProtectedRoute allowedRoles={['Landlord', 'Admin']} />}>
-            <Route path="/landlord" element={<LandlordDashboard />} />
-            <Route path="/landlord/properties/new" element={<LandlordCreateProperty />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['Tenant', 'Admin']} />}>

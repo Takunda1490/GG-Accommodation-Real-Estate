@@ -28,12 +28,12 @@ export default function Login() {
   const handleEmailSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    try {
-      const { data } = await signInEmail(email, password);
-      // Admins go to the admin dashboard; everyone else goes home.
-      const role = data?.user?.app_metadata?.app_role ?? data?.user?.user_metadata?.role;
-      navigate(role === 'Admin' ? '/admin' : '/');
-    } catch (err) {
+try {
+        const { data } = await signInEmail(email, password);
+        const role = data?.user?.app_metadata?.app_role ?? data?.user?.user_metadata?.role;
+        const redirectPath = role === 'Admin' ? '/admin' : role === 'Agent' ? '/agent' : role === 'Landlord' ? '/landlord' : '/';
+        navigate(redirectPath);
+      } catch (err) {
       setError(err.message || 'Email sign-in failed');
     }
   };

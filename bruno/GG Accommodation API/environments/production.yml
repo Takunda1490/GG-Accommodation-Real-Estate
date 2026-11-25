@@ -1,0 +1,23 @@
+name: production
+variables:
+  - name: baseUrl
+    value: https://ggaccommodation.runasp.net
+    description: ""
+  - name: accessToken
+    value: eyJhbGciOiJFUzI1NiIsImtpZCI6IjEyZWVmZTRmLTRlYTQtNGFjMi1hMjBiLTQwYzA3ZGQxMDk3ZCIsInR5cCI6IkpXVCJ9.eyJhYWwiOiJhYWwxIiwiYW1yIjpbeyJtZXRob2QiOiJvYXV0aCIsInRpbWVzdGFtcCI6MTc5NTUyNDc5NX1dLCJhcHBfbWV0YWRhdGEiOnsiYXBwX3JvbGUiOiJBZG1pbiIsInByb3ZpZGVyIjoiZ29vZ2xlIiwicHJvdmlkZXJzIjpbImdvb2dsZSJdfSwiYXVkIjoiYXV0aGVudGljYXRlZCIsImVtYWlsIjoidGFrdW5kYWdhcmFoMkBnbWFpbC5jb20iLCJleHAiOjE3OTU1MjgzOTUsImlhdCI6MTc5NTUyNDc5NSwiaXNfYW5vbnltb3VzIjpmYWxzZSwiaXNzIjoiaHR0cHM6Ly9ub2ltbGRsa3l3bGhpcmpraHVjci5zdXBhYmFzZS5jby9hdXRoL3YxIiwicGhvbmUiOiIiLCJyb2xlIjoiYXV0aGVudGljYXRlZCIsInNlc3Npb25faWQiOiI3OGVmZGFkMi04OTNhLTRhYTMtYTA3OS0xZGMzOWUwNWUxNjUiLCJzdWIiOiJkZjA1MmEzMC1jZDYwLTRhNTktYjI4My03MDYwNDA0ZTFhYzciLCJ1c2VyX21ldGFkYXRhIjp7ImF2YXRhcl91cmwiOiJodHRwczovL2xoMy5nb29nbGV1c2VyY29udGVudC5jb20vYS9BQ2c4b2NMWC1wVXZMT0swMXVtY0FmYUE3aW1jY1ZUdU9OZUNFVTdJWHptVkhNcjFoYjl1Ync9czk2LWMiLCJlbWFpbCI6InRha3VuZGFnYXJhaDJAZ21haWwuY29tIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImZ1bGxfbmFtZSI6IlRha3VuZGEgR2FyYWgiLCJpc3MiOiJodHRwczovL2FjY291bnRzLmdvb2dsZS5jb20iLCJuYW1lIjoiVGFrdW5kYSBHYXJhaCIsInBob25lX3ZlcmlmaWVkIjpmYWxzZSwicGljdHVyZSI6Imh0dHBzOi8vbGgzLmdvb2dsZXVzZXJjb250ZW50LmNvbS9hL0FDZzhvY0xYLXBVdkxPSzAxdW1jQWZhQTdpbWNjVlR1T05lQ0VVN0lYem1WSE1yMWhiOXVidz1zOTYtYyIsInByb3ZpZGVyX2lkIjoiMTAxMzE2MDU0OTg0ODgyOTQyMjYzIiwic3ViIjoiMTAxMzE2MDU0OTg0ODgyOTQyMjYzIn19.YdPcmJ8EQePHUBZKiFxVaJchhJl2nyPPWTd1PaWP8nZ92NlIPI7LzOVBROIVlbf8LV5qR2l5uXsFw765lpBh4g
+    description: Supabase JWT Access Token
+  - name: propertyId
+    value: 96278de5-3df2-4fe6-8356-bd20640b2550
+    description: ""
+  - name: landlordId
+    value: 53322bcc-849e-4496-a1d1-9b782f0e5a66
+    description: ""
+  - name: agentId
+    value: f29c0258-7bb9-4110-a35c-bef34d6ba3b8
+    description: ""
+  - name: tenantId
+    value: e289771b-736e-4b3a-b5b9-10ae3a3f74a7
+    description: ""
+  - name: adminId
+    value: 564db773-95b4-4136-ab4b-6f9a51aa9d7a
+    description: ""

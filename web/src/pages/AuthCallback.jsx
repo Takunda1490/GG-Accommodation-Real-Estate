@@ -19,7 +19,7 @@ export default function AuthCallback() {
           const role =
             sess.user.app_metadata?.app_role ??
             sess.user.user_metadata?.role;
-          navigate(role === 'Admin' ? '/admin' : '/', { replace: true });
+          navigate(role === 'Admin' ? '/admin' : role === 'Agent' ? '/agent' : role === 'Landlord' ? '/landlord' : '/', { replace: true });
         } else if (event === 'SIGNED_OUT' || event === 'USER_DELETED') {
           navigate('/login', { replace: true });
         }

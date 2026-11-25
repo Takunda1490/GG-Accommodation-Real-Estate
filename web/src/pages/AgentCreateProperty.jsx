@@ -1,10 +1,10 @@
-import { useAuth } from '../context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
+import { apiFetch } from '../lib/api';
+import { useToast } from '../context/ToastContext';
 import { useState } from 'react';
-import { supabase } from '../lib/supabase';
 
 export default function AgentCreateProperty() {
-  const { signOut } = useAuth();
+  const { success, error: toastError } = useToast();
   const navigate = useNavigate();
   const [listingType, setListingType] = useState('Rental');
   const [form, setForm] = useState({
@@ -19,7 +19,6 @@ export default function AgentCreateProperty() {
     isAvailable: true,
   });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -36,35 +35,24 @@ export default function AgentCreateProperty() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setError(null);
     try {
-      const token = (await supabase.auth.getSession()).data.session?.access_token;
       const endpoint =
         listingType === 'Rental' ? '/api/properties/rental' : '/api/properties/sales';
-      const res = await fetch(endpoint, {
+      await apiFetch(endpoint, {
         method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
+        body: {
           ...form,
           listingType,
           price: Number(form.price) || 0,
           bedrooms: Number(form.bedrooms) || 0,
           bathrooms: Number(form.bathrooms) || 0,
           squareFeet: Number(form.squareFeet) || 0,
-        }),
+        },
       });
-      if (res.ok) {
-        navigate('/agent/dashboard');
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        setError(errData.message || 'Failed to create property');
-      }
+      success('Property created');
+      navigate('/agent/dashboard');
     } catch (err) {
-      setError(err.message);
-      console.error(err);
+      toastError(err.message || 'Failed to create property');
     } finally {
       setLoading(false);
     }
