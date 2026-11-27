@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import Register from '../../src/pages/Register';
+import Register from '../../src/features/auth/Register';
 import { vi } from 'vitest';
 
 // --- Mock supabase client ---

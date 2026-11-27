@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import TenantDashboard from '../../src/pages/TenantDashboard';
+import TenantDashboard from '../../src/features/tenant/TenantDashboard';
 import { supabase } from '../../src/lib/supabase';
 
 vi.mock('../../src/lib/supabase', () => ({

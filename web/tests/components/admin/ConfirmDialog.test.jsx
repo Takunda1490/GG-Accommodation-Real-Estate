@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import ConfirmDialog from '../../../src/components/admin/ConfirmDialog';
+import ConfirmDialog from '../../../src/features/admin/ConfirmDialog';
 
 function renderDialog(props = {}) {
   const onConfirm = vi.fn();

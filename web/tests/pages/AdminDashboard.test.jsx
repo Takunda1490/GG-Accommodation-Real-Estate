@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import AdminDashboard from '../../src/pages/AdminDashboard';
+import AdminDashboard from '../../src/features/admin/AdminDashboard';
 import { supabase } from '../../src/lib/supabase';
 
 vi.mock('../../src/lib/supabase', () => ({

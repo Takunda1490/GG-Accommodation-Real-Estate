@@ -3,9 +3,9 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.jsx';
 import { BrowserRouter } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
-import { DarkModeProvider } from './context/DarkModeContext';
-import { ToastProvider } from './context/ToastContext';
+import { AuthProvider } from './features/auth/AuthContext';
+import { DarkModeProvider } from './shared/context/DarkModeContext';
+import { ToastProvider } from './shared/context/ToastContext';
 
 // --- Application entry point ---
 // Mounts the React app into the #root DOM element, wrapping it with:

@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
-import ImagePicker from '../../src/components/ImagePicker';
+import ImagePicker from '../../src/shared/components/ImagePicker';
 
 // --- Mock browser-image-compression ---
 vi.mock('browser-image-compression', () => ({

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import AdminAllLeases from '../../src/pages/AdminAllLeases';
+import AdminAllLeases from '../../src/features/admin/AdminAllLeases';
 import { ToastProvider } from '../../src/context/ToastContext';
 import { supabase } from '../../src/lib/supabase';
 
