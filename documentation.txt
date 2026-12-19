@@ -1,0 +1,290 @@
+================================================================================
+GG ACCOMODATION REAL ESTATE — PROJECT DOCUMENTATION
+================================================================================
+Generated: 12/19/2026
+Platform: .NET 10 + React (Vite) + PostgreSQL + Supabase Auth
+
+--------------------------------------------------------------------------------
+1. PROJECT OVERVIEW
+--------------------------------------------------------------------------------
+GG Accommodation Real Estate is a full-stack real estate platform for managing
+property listings (rental and sale), leases, payments, notifications, and a
+pay-to-view (paywall) feature for premium listings. It follows a Clean
+Architecture / layered design with separate projects for API, Application,
+Domain, Infrastructure, Tests, and a React frontend.
+
+--------------------------------------------------------------------------------
+2. SOLUTION STRUCTURE (.NET Backend)
+--------------------------------------------------------------------------------
+GG.Accommodation.slnx
+  |
+  +-- GG.Accommodation.API          (ASP.NET Core Web API, .NET 10)
+  +-- GG.Accommodation.Application  (Use cases, services, DTOs, validators)
+  +-- GG.Accommodation.Domain       (Entities, value objects, interfaces, enums)
+  +-- GG.Accommodation.Infrastructure (EF Core, repositories, ImageKit, Paynow)
+  +-- GG.Accommodation.Tests        (xUnit unit + integration tests)
+  |
+  +-- web/                          (React frontend, Vite, Tailwind CSS)
+  +-- bruno/                        (API smoke-test collection)
+  +-- supabase/migrations/          (SQL migrations + RLS policies)
+  +-- docs/                         (Additional design docs, e.g. ERD.md)
+
+--------------------------------------------------------------------------------
+3. LAYER RESPONSIBILITIES
+--------------------------------------------------------------------------------
+3.1 Domain Layer (GG.Accommodation.Domain)
+    - Entities: Property (abstract base), RentalProperty, SalesProperty,
+                Lease, User, Notification, Payment, PropertyImage,
+                ListingAccess, AuditableEntity (base)
+    - Value Objects: Money, Address
+    - Interfaces: IPropertyRepository, ILeaseRepository, IUserRepository,
+                  INotificationRepository, IPaymentRepository,
+                  IListingAccessRepository, IImageService, IPaynowService,
+                  IUnitOfWork
+    - Enums: Role (Admin, Agent, Landlord, Tenant), ListingType, PropertyStatus,
+             ListingAccessStatus
+
+3.2 Application Layer (GG.Accommodation.Application)
+    - DTOs: PropertyDto, CreateRentalPropertyDto, CreateSalesPropertyDto,
+            LeaseDto, CreateLeaseDto, UserDto, NotificationDto, PaymentDto,
+            ListingAccessDtos (PropertyAccessCheckDto, PurchaseListingAccessDto,
+            ListingAccessDto, PurchaseListingAccessResponseDto),
+            PropertyFilterDto, AddressDto, MoneyDto
+    - Services: PropertyService, LeaseService, AuthService, NotificationService,
+                PaymentService, PaynowService, ListingAccessService, EmailService
+    - Interfaces: IPropertyService, ILeaseService, IAuthService, etc.
+    - Validators: FluentValidation validators for create DTOs
+    - Mapping: AutoMapper profiles
+
+3.3 Infrastructure Layer (GG.Accommodation.Infrastructure)
+    - AppDbContext (EF Core, PostgreSQL via Npgsql)
+    - Repositories: PropertyRepository, LeaseRepository, UserRepository,
+                    NotificationRepository, PaymentRepository,
+                    ListingAccessRepository
+    - Services: ImageKitService (image upload/delete), EmailService (Resend)
+    - Migrations: EF Core code-first migrations under Migrations/
+    - UnitOfWork pattern
+
+3.4 API Layer (GG.Accommodation.API)
+    - Controllers: PropertiesController, ListingAccessController,
+                   LeasesController, UsersController, NotificationsController,
+                   PaymentsController
+    - Program.cs: DI registration, authentication (JWT Bearer + Supabase),
+                  authorization policies, CORS, Swagger/OpenAPI, seeding
+    - Configuration: appsettings.json, appsettings.Development.json,
+                     User Secrets (for sensitive keys)
+--------------------------------------------------------------------------------
+4. AUTHENTICATION & AUTHORIZATION
+--------------------------------------------------------------------------------
+- Auth provider: Supabase Auth (JWT tokens)
+- The API validates Supabase JWTs via JwtBearer middleware
+- OnTokenValidated maps Supabase app_metadata.app_role -> ClaimTypes.Role
+- Authorization policies (in Program.cs):
+    * AuthenticatedUser     — any logged-in user
+    * AgentOrAdmin          — Agent or Admin role
+    * LandlordOrAgentOrAdmin
+    * LandlordOrAdmin
+    * TenantOrAdmin
+- Frontend: AuthContext (React) manages session, token stored in localStorage,
+  ProtectedRoute component guards routes by allowedRoles
+
+--------------------------------------------------------------------------------
+5. KEY FEATURES
+--------------------------------------------------------------------------------
+5.1 Property Listings
+    - Create rental or sales properties (Agent/Landlord/Admin only)
+    - Each property: title, description, address, price, listing type, status,
+      bedrooms, bathrooms, square feet, landlord/agent IDs
+    - Paywall support: IsPaywalled (bool), AccessFee (decimal)
+    - Filtering: listing type, status, location, search, min/max price
+    - Endpoints: GET /api/properties, GET /api/properties/{id},
+                 POST /api/properties/rental, POST /api/properties/sales,
+                 PUT /api/properties/{id}, DELETE /api/properties/{id},
+                 GET /api/properties/my
+
+5.2 Images (ImageKit)
+    - Provider: ImageKit (cloud image CDN)
+    - Config: ImageKit:PublicKey, ImageKit:PrivateKey, ImageKit:UrlEndpoint
+      (via User Secrets — NOT committed)
+    - Flow: frontend compresses image (browser-image-compression) ->
+            POST /api/properties/{id}/images (multipart/form-data) ->
+            ImageKitService uploads to ImageKit ->
+            PropertyImage row saved (ImageUrl, ImageKitFileId, SortOrder, IsPrimary)
+    - Frontend component: ImagePicker (drag & drop, delete, set primary)
+    - Endpoints: POST /api/properties/{id}/images,
+                 DELETE /api/properties/{id}/images/{imageId}
+
+5.3 Paywall / Pay-to-View (Paynow Zimbabwe)
+    - Properties can be marked paywalled with an access fee (USD)
+    - Unauthenticated/unpaid users get 403 on GET /api/properties/{id} if paywalled
+    - Flow:
+        1. GET /api/listing-access/check/{propertyId} — returns access status
+        2. POST /api/listing-access/purchase — initiates Paynow payment,
+           returns redirect URL
+        3. User pays on Paynow checkout
+        4. POST /api/listing-access/webhook — Paynow server-to-server callback,
+           confirms/completes or fails the ListingAccess record
+    - ListingAccess entity: UserId, PropertyId, AmountPaid, Currency,
+      TransactionId (Paynow reference), Status (Pending/Completed/Failed)
+    - Config: Paynow:IntegrationId, Paynow:IntegrationKey, Paynow:IsSandbox
+      (via User Secrets — NOT committed)
+    - Frontend: PropertyDetail checks access and shows "Purchase Access" button;
+                PropertyPurchase page collects email/phone and redirects to Paynow
+
+5.4 Leases
+    - Create, view, delete leases (landlord/agent/admin)
+    - Lease entity links property, tenant, landlord, dates, amount
+    - Endpoints: GET /api/leases, GET /api/leases/{id}, POST /api/leases,
+                 DELETE /api/leases/{id}
+
+5.5 Payments
+    - Payment service and controller for recording/tracking payments
+    - Endpoints under /api/payments
+
+5.6 Notifications
+    - Notification center for users (unread count, mark as read)
+    - Resend email integration for outgoing emails
+    - Endpoints under /api/notifications
+
+5.7 Users & Roles
+    - Roles: Admin, Agent, Landlord, Tenant
+    - Role-based registration and metadata support
+    - Endpoints under /api/users
+
+5.8 Database Seeding
+    - SeedData.Initialize runs on API startup to seed users, properties, leases
+--------------------------------------------------------------------------------
+6. FRONTEND (React + Vite)
+--------------------------------------------------------------------------------
+Location: web/
+Tech: React 18, Vite, React Router, Tailwind CSS, Axios/fetch, Supabase JS client
+
+Key folders:
+  src/features/admin/    — Admin dashboard, users, properties, leases (AdminLayout shell)
+  src/features/agent/    — Agent dashboard, create/edit property, leases (AgentLayout)
+  src/features/landlord/ — Landlord dashboard, create property (LandlordLayout)
+  src/features/tenant/   — Tenant dashboard, payments (no layout shell)
+  src/features/properties/ — Browse, PropertyDetail, PropertyCard, PropertyForm,
+                            ImagePicker, PropertyPurchase (NEW)
+  src/features/auth/     — Login, Register, AuthCallback, AuthContext
+  src/features/notifications/ — NotificationCenter, NotificationBell, Dropdown
+  src/features/leases/   — LeaseDetail
+  src/features/public/   — Home, About, Contact, Service, News, Header, Footer
+  src/shared/components/ — Carousel, ContactForm, ProtectedRoute, ThemeToggle,
+                            DarkModeContext, ToastContext, PageTransition
+  src/shared/lib/        — apiFetch wrapper, supabase client
+
+Routes (web/src/App.jsx):
+  Public: /, /browse, /properties/:id, /leases/:id, /about, /service, /news,
+          /contact, /login, /register, /auth/callback
+  Protected: /dashboard, /notifications, /properties/:id/purchase,
+             /tenant, /tenant/payments
+  Role-guarded: /admin/* (Admin), /agent/* (Agent/Admin),
+                /landlord/* (Landlord/Admin)
+
+--------------------------------------------------------------------------------
+7. CONFIGURATION & SECRETS
+--------------------------------------------------------------------------------
+7.1 appsettings.json (COMMITTED — no secrets)
+    ConnectionStrings.DefaultConnection
+    Resend.ApiKey (placeholder)
+    Paynow.* (placeholder empty strings)
+
+7.2 appsettings.Development.json (COMMITTED — no secrets)
+    Logging levels
+    Paynow.* (placeholder empty strings)
+
+7.3 User Secrets (NOT committed — per developer machine)
+    ImageKit:PublicKey, ImageKit:PrivateKey, ImageKit:UrlEndpoint
+    Paynow:IntegrationId, Paynow:IntegrationKey, Paynow:IsSandbox
+    Resend:ApiKey
+    Command: dotnet user-secrets set "Key" "Value" --project GG.Accommodation.API
+
+7.4 .env (NOT committed — frontend)
+    VITE_API_BASE_URL, VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
+
+7.5 .gitignore excludes: bin/, obj/, publish/, *.user, .vs/, .env*, node_modules,
+    dist/, build/, coverage/, .kilo/
+--------------------------------------------------------------------------------
+8. DATABASE
+--------------------------------------------------------------------------------
+- Provider: PostgreSQL (via Npgsql.EntityFrameworkCore.PostgreSQL)
+- ORM: Entity Framework Core 10
+- Context: AppDbContext with DbSets for all entities
+- Migrations: Code-first migrations under Infrastructure/Migrations/
+- Retry policy: EnableRetryOnFailure(3) for transient DB errors
+- Supabase: Auth + RLS policies in supabase/migrations/
+            RLS on Users, Properties, PropertyImages, Leases, Notifications
+
+--------------------------------------------------------------------------------
+9. TESTING
+--------------------------------------------------------------------------------
+- Framework: xUnit
+- Mocking: Moq
+- Validation: FluentValidation
+- Test project: GG.Accommodation.Tests (Unit + Integration)
+- API smoke tests: Bruno collection under bruno/GG Accommodation API/
+- Run backend tests: dotnet test GG.Accommodation.slnx
+- Run frontend tests: cd web && pnpm test
+- Run frontend build: cd web && pnpm build
+- Run frontend lint: cd web && pnpm lint
+
+--------------------------------------------------------------------------------
+10. DEVELOPMENT COMMANDS
+--------------------------------------------------------------------------------
+Backend build:
+    dotnet build GG.Accommodation.slnx
+
+Backend run:
+    dotnet run --project GG.Accommodation.API
+
+Backend test:
+    dotnet test GG.Accommodation.slnx
+
+Frontend install:
+    cd web && pnpm install
+
+Frontend dev server:
+    cd web && pnpm dev  (or pnpm run dev)
+
+Frontend build:
+    cd web && pnpm build
+
+Frontend lint:
+    cd web && pnpm lint
+
+Set a secret:
+    dotnet user-secrets set "ImageKit:PublicKey" "value" --project GG.Accommodation.API
+
+--------------------------------------------------------------------------------
+11. SECURITY NOTES
+--------------------------------------------------------------------------------
+- Never commit appsettings.json with real API keys — use User Secrets
+- appsettings.json and appsettings.Development.json are TRACKED in git
+- .env files are gitignored
+- Paywall currency is hardcoded as "USD" fallback (configurable via service)
+- Paynow sandbox defaults to true if not configured
+- API uses privileged/owner connection that bypasses Supabase RLS; anon/
+  authenticated client access is role-scoped via app_metadata.app_role
+- CORS restricted to localhost:5173 and ggaccommodation.pages.dev
+
+--------------------------------------------------------------------------------
+12. RECENT CHANGES (Paywall Feature)
+--------------------------------------------------------------------------------
+Added pay-to-view listing access via Paynow (Zimbabwe):
+- Backend: ListingAccessController, ListingAccessService, ListingAccess entity,
+  ListingAccessRepository, PropertyAccessCheckDto, purchase/webhook endpoints
+- Property gating: GET /api/properties/{id} returns 403 if paywalled & no access
+- DI: IListingAccessRepository, IListingAccessService, IPaynowService (HttpClient)
+- Frontend: PropertyDetail checks paywall access; PropertyPurchase page; route
+  /properties/:id/purchase under ProtectedRoute
+- Config: Paynow section added to appsettings files (empty placeholder values)
+- Fix: Added Microsoft.Extensions.Configuration package to Application project
+- Fix: Added missing using directive in ListingAccessController
+- Fix: Updated PropertiesControllerTests for new constructor + DTO properties
+- All hardcoded values (USD currency, sandbox default, ACC- reference prefix)
+  retained as fallbacks — nothing deleted
+
+================================================================================
+END OF DOCUMENTATION
+================================================================================

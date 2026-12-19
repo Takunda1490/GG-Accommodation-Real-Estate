@@ -93,10 +93,10 @@ export default function AdminAllProperties() {
       key: 'price',
       header: 'Price',
       sortable: true,
-      sortValue: (p) => p.price ?? 0,
+      sortValue: (p) => p.price?.amount ?? 0,
       render: (p) => (
         <span className="text-dark font-medium">
-          ${p.price?.toLocaleString() ?? '0.00'}
+          ${p.price?.amount?.toLocaleString() ?? '0.00'}
           {p.priceType === 'Rent' && <span className="text-gray-400 text-xs"> /mo</span>}
         </span>
       ),
