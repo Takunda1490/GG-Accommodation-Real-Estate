@@ -18,6 +18,7 @@ public class AppDbContext : DbContext
     public DbSet<PropertyImage> PropertyImages { get; set; }
     public DbSet<Notification> Notifications { get; set; }
     public DbSet<Payment> Payments { get; set; }
+    public DbSet<ListingAccess> ListingAccess { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,6 +33,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<PropertyImage>().ToTable("PropertyImages");
         modelBuilder.Entity<Notification>().ToTable("Notifications");
         modelBuilder.Entity<Payment>().ToTable("Payments");
+        modelBuilder.Entity<ListingAccess>().ToTable("ListingAccess");
 
         // ============================================================
         // Soft delete query filters (IsDeleted = false)
@@ -44,6 +46,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<PropertyImage>().HasQueryFilter(e => e.IsDeleted != true);
         modelBuilder.Entity<Notification>().HasQueryFilter(e => e.IsDeleted != true);
         modelBuilder.Entity<Payment>().HasQueryFilter(e => e.IsDeleted != true);
+        modelBuilder.Entity<ListingAccess>().HasQueryFilter(e => e.IsDeleted != true);
 
         // ============================================================
         // Entity configurations
@@ -176,6 +179,32 @@ public class AppDbContext : DbContext
                 .HasOne(p => p.Tenant)
                 .WithMany()
                 .HasForeignKey(p => p.TenantId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // ListingAccess
+        modelBuilder.Entity<ListingAccess>(entity =>
+        {
+            entity.HasIndex(e => e.UserId);
+            entity.HasIndex(e => e.PropertyId);
+            entity.HasIndex(e => e.Status);
+            entity.HasIndex(e => e.TransactionId);
+
+            entity.Property(e => e.Currency).HasMaxLength(10);
+            entity.Property(e => e.TransactionId).HasMaxLength(100);
+            entity.Property(e => e.PaymentMethod).HasMaxLength(50);
+
+            // Relationships
+            entity
+                .HasOne(l => l.User)
+                .WithMany()
+                .HasForeignKey(l => l.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity
+                .HasOne(l => l.Property)
+                .WithMany()
+                .HasForeignKey(l => l.PropertyId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

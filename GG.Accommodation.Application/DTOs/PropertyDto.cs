@@ -17,7 +17,9 @@ public record PropertyDto(
     int? SquareFeet,
     Guid LandlordId,
     Guid? AgentId,
-    IReadOnlyList<PropertyImageDto> Images
+    IReadOnlyList<PropertyImageDto> Images,
+    bool IsPaywalled,
+    decimal AccessFee
 );
 
 // --- Property image DTO ---

@@ -20,13 +20,16 @@ public abstract class Property : AuditableEntity
     public int? SquareFeet { get; protected set; }
     public Guid LandlordId { get; protected set; }
     public Guid? AgentId { get; protected set; }
+    public bool IsPaywalled { get; protected set; }
+    public decimal AccessFee { get; protected set; }
     public ICollection<PropertyImage> Images { get; protected set; } = new List<PropertyImage>();
 
     protected Property() { }
 
     protected Property(string title, string? description, Address address, Money price,
         ListingType listingType, Guid landlordId, Guid? agentId = null,
-        int? bedrooms = null, int? bathrooms = null, int? squareFeet = null)
+        int? bedrooms = null, int? bathrooms = null, int? squareFeet = null,
+        bool isPaywalled = false, decimal accessFee = 0)
     {
         Title = title;
         Description = description;
@@ -38,6 +41,16 @@ public abstract class Property : AuditableEntity
         Bedrooms = bedrooms;
         Bathrooms = bathrooms;
         SquareFeet = squareFeet;
+        IsPaywalled = isPaywalled;
+        AccessFee = accessFee;
+    }
+
+    // Enables/disables the paywall and sets the access fee
+    public void SetPaywall(bool isPaywalled, decimal accessFee)
+    {
+        IsPaywalled = isPaywalled;
+        AccessFee = isPaywalled ? accessFee : 0m;
+        UpdateTimestamp();
     }
 
     // Subclasses implement their own listing summary format

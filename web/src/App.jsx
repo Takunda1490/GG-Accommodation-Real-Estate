@@ -28,6 +28,7 @@ import AdminAllProperties from './features/admin/AdminAllProperties';
 import AdminAllLeases from './features/admin/AdminAllLeases';
 import LandlordCreateProperty from './features/landlord/LandlordCreateProperty';
 import TenantPayments from './features/tenant/TenantPayments';
+import PropertyPurchase from './features/properties/PropertyPurchase';
 import AdminLayout from './features/admin/AdminLayout';
 import AgentLayout from './features/agent/AgentLayout';
 import LandlordLayout from './features/landlord/LandlordLayout';
@@ -95,6 +96,7 @@ function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/notifications" element={<NotificationCenter />} />
+            <Route path="/properties/:id/purchase" element={<PropertyPurchase />} />
           </Route>
 
           <Route element={<ProtectedRoute allowedRoles={['Tenant', 'Admin']} />}>

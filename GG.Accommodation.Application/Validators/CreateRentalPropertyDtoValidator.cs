@@ -16,5 +16,10 @@ public class CreateRentalPropertyDtoValidator : AbstractValidator<CreateRentalPr
         RuleFor(x => x.Address.City).NotEmpty();
         RuleFor(x => x.Address.State).NotEmpty();
         RuleFor(x => x.Address.ZipCode).NotEmpty();
+
+        // Paywall: if paywalled, access fee must be positive
+        RuleFor(x => x)
+            .Must(x => !x.IsPaywalled || x.AccessFee > 0)
+            .WithMessage("AccessFee must be greater than 0 when IsPaywalled is true.");
     }
 }

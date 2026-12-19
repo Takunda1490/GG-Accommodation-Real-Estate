@@ -12,9 +12,10 @@ public class SalesProperty : Property
 
     public SalesProperty(string title, string? description, Address address, Money price,
         Guid landlordId, Guid? agentId = null, int? bedrooms = null, int? bathrooms = null,
-        int? squareFeet = null, decimal listPrice = 0)
+        int? squareFeet = null, decimal listPrice = 0,
+        bool isPaywalled = false, decimal accessFee = 0)
         : base(title, description, address, price, global::GG.Accommodation.Domain.Enums.ListingType.Sale, landlordId, agentId,
-              bedrooms, bathrooms, squareFeet)
+              bedrooms, bathrooms, squareFeet, isPaywalled, accessFee)
     {
         ListPrice = listPrice;
     }

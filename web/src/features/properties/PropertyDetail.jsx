@@ -7,6 +7,7 @@ export default function PropertyDetail() {
   const { id } = useParams();
   const [property, setProperty] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [paywallInfo, setPaywallInfo] = useState(null);
   const navigate = useNavigate();
   const { session } = useAuth();
 
@@ -34,6 +35,23 @@ export default function PropertyDetail() {
       }
       const data = await res.json();
       setProperty(data);
+
+      // --- If property is paywalled, check whether the current user has access ---
+      if (data.isPaywalled) {
+        try {
+          const accessRes = await fetch(`${baseUrl}/api/listing-access/check/${id}`, {
+            headers: {
+              Authorization: `Bearer ${session.access_token}`,
+            },
+          });
+          if (accessRes.ok) {
+            const accessData = await accessRes.json();
+            setPaywallInfo(accessData);
+          }
+        } catch (err) {
+          console.error('Failed to check paywall access:', err);
+        }
+      }
     } catch (err) {
       console.error('Failed to fetch property:', err);
       navigate('/browse');

@@ -13,9 +13,10 @@ public class RentalProperty : Property
 
     public RentalProperty(string title, string? description, Address address, Money price,
         Guid landlordId, Guid? agentId = null, int? bedrooms = null, int? bathrooms = null,
-        int? squareFeet = null, decimal monthlyRent = 0, decimal securityDeposit = 0)
+        int? squareFeet = null, decimal monthlyRent = 0, decimal securityDeposit = 0,
+        bool isPaywalled = false, decimal accessFee = 0)
         : base(title, description, address, price, global::GG.Accommodation.Domain.Enums.ListingType.Rental, landlordId, agentId,
-              bedrooms, bathrooms, squareFeet)
+              bedrooms, bathrooms, squareFeet, isPaywalled, accessFee)
     {
         MonthlyRent = monthlyRent;
         SecurityDeposit = securityDeposit;

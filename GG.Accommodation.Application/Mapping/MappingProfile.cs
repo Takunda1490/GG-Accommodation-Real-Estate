@@ -20,7 +20,9 @@ public class MappingProfile : Profile
         CreateMap<Property, PropertyDto>()
             .ForMember(d => d.Address, o => o.MapFrom(s => s.Address))
             .ForMember(d => d.Price, o => o.MapFrom(s => s.Price))
-            .ForMember(d => d.Images, o => o.MapFrom(s => s.Images.OrderBy(i => i.SortOrder)));
+            .ForMember(d => d.Images, o => o.MapFrom(s => s.Images.OrderBy(i => i.SortOrder)))
+            .ForMember(d => d.IsPaywalled, o => o.MapFrom(s => s.IsPaywalled))
+            .ForMember(d => d.AccessFee, o => o.MapFrom(s => s.AccessFee));
 
         // Map Lease -> LeaseDto
         CreateMap<Lease, LeaseDto>()

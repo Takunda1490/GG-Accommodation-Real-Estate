@@ -1,5 +1,6 @@
 using GG.Accommodation.API.Controllers;
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
@@ -16,13 +17,15 @@ public class PropertiesControllerTests
 {
     private readonly Mock<IPropertyService> _propertyServiceMock;
     private readonly Mock<IImageService> _imageServiceMock;
+    private readonly Mock<IListingAccessService> _listingAccessServiceMock;
     private readonly PropertiesController _controller;
 
     public PropertiesControllerTests()
     {
         _propertyServiceMock = new Mock<IPropertyService>();
         _imageServiceMock = new Mock<IImageService>();
-        _controller = new PropertiesController(_propertyServiceMock.Object, _imageServiceMock.Object);
+        _listingAccessServiceMock = new Mock<IListingAccessService>();
+        _controller = new PropertiesController(_propertyServiceMock.Object, _imageServiceMock.Object, _listingAccessServiceMock.Object);
 
         // Set up a fake authenticated user so GetUserId() doesn't throw
         var user = new ClaimsPrincipal(new ClaimsIdentity(new[]
@@ -57,7 +60,9 @@ public class PropertiesControllerTests
                 850,
                 Guid.NewGuid(),
                 Guid.NewGuid(),
-                []
+                [],
+                false,
+                0m
             )
         };
 

@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -16,11 +17,16 @@ public class PropertiesController : ControllerBase
 {
     private readonly IPropertyService _propertyService;
     private readonly IImageService _imageService;
+    private readonly IListingAccessService _listingAccessService;
 
-    public PropertiesController(IPropertyService propertyService, IImageService imageService)
+    public PropertiesController(
+        IPropertyService propertyService,
+        IImageService imageService,
+        IListingAccessService listingAccessService)
     {
         _propertyService = propertyService;
         _imageService = imageService;
+        _listingAccessService = listingAccessService;
     }
 
     // GET: api/properties?listingType=Rental&status=Available&landlordId=...
@@ -37,6 +43,7 @@ public class PropertiesController : ControllerBase
 
     // GET: api/properties/{id}
     // Returns a single property by its ID.
+    // If the property is paywalled and the user has no access, returns 403.
     [HttpGet("{id:guid}")]
     [Authorize(Policy = "AuthenticatedUser")]
     public async Task<ActionResult<PropertyDto>> GetPropertyById(Guid id)
@@ -44,6 +51,16 @@ public class PropertiesController : ControllerBase
         var property = await _propertyService.GetPropertyByIdAsync(id);
         if (property == null)
             return NotFound();
+
+        // Gate paywalled properties: require completed access
+        if (property.IsPaywalled)
+        {
+            var userId = User.GetUserId();
+            var hasAccess = await _listingAccessService.CheckAccessAsync(userId, id);
+            if (!hasAccess.HasAccess)
+                return Forbid("Access to this listing requires a purchase.");
+        }
+
         return Ok(property);
     }
 

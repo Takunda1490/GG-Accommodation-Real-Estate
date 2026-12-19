@@ -11,5 +11,7 @@ public record CreateSalesPropertyDto(
     int? Bedrooms,
     int? Bathrooms,
     int? SquareFeet,
-    decimal ListPrice
+    decimal ListPrice,
+    bool IsPaywalled = false,
+    decimal AccessFee = 0
 );

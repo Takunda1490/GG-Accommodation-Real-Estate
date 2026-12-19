@@ -12,5 +12,7 @@ public record CreateRentalPropertyDto(
     int? Bathrooms,
     int? SquareFeet,
     decimal MonthlyRent,
-    decimal SecurityDeposit
+    decimal SecurityDeposit,
+    bool IsPaywalled = false,
+    decimal AccessFee = 0
 );

@@ -70,6 +70,13 @@ builder.Services.AddScoped<IImageService, ImageKitService>();
 builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 
+// Register Listing Access (paywall) repository and service
+builder.Services.AddScoped<IListingAccessRepository, ListingAccessRepository>();
+builder.Services.AddScoped<IListingAccessService, ListingAccessService>();
+
+// Register HttpClient for Paynow service
+builder.Services.AddHttpClient<IPaynowService, PaynowService>();
+
 // Resend Email Service registration (API key from configuration/User Secrets)
 var resendApiKey = builder.Configuration["Resend:ApiKey"];
 if (!string.IsNullOrEmpty(resendApiKey))
