@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using GG.Accommodation.Application.DTOs;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Enums;
@@ -34,29 +33,30 @@ public class UsersController : ControllerBase
     // PATCH: api/users/{id}/role
     // Updates a user's role. Requires Admin role.
     [HttpPatch("{id:guid}/role")]
-    public async Task<IActionResult> UpdateUserRole(Guid id, [FromBody] UpdateUserRoleRequest request)
+    public async Task<IActionResult> UpdateUserRole(
+        Guid id,
+        [FromBody] UpdateUserRoleRequest request
+    )
     {
-        if (!Enum.TryParse<Role>(request.Role, ignoreCase: true, out var newRole))
+        if (id == User.GetUserId())
+            return BadRequest("You cannot change your own role.");
+
+        if (
+            !Enum.TryParse<Role>(request.Role, ignoreCase: true, out var newRole)
+            || !Enum.IsDefined(typeof(Role), newRole)
+        )
         {
-            return BadRequest($"Invalid role '{request.Role}'. Valid roles: Agent, Admin, Landlord, Tenant.");
+            return BadRequest(
+                $"Invalid role '{request.Role}'. Valid roles: Agent, Admin, Landlord, Tenant."
+            );
         }
 
         var success = await _authService.UpdateUserRoleAsync(id, newRole);
         if (!success)
-        {
             return NotFound($"User with ID {id} not found.");
-        }
 
         return NoContent();
     }
 
-    // Helper: extract current user ID from JWT claims
-    private Guid GetCurrentUserId()
-    {
-        var userIdClaim =
-            User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? User.FindFirst("sub")?.Value
-            ?? User.FindFirst("userId")?.Value;
-        return Guid.Parse(userIdClaim);
-    }
+    
 }
