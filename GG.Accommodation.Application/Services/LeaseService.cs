@@ -15,7 +15,11 @@ public class LeaseService : ILeaseService
     private readonly IPropertyRepository _propertyRepository;
     private readonly IMapper _mapper;
 
-    public LeaseService(ILeaseRepository leaseRepository, IPropertyRepository propertyRepository, IMapper mapper)
+    public LeaseService(
+        ILeaseRepository leaseRepository,
+        IPropertyRepository propertyRepository,
+        IMapper mapper
+    )
     {
         _leaseRepository = leaseRepository;
         _propertyRepository = propertyRepository;
@@ -37,23 +41,36 @@ public class LeaseService : ILeaseService
     }
 
     // Creates a new lease (only landlords, agents, admins)
-    public async Task<Guid> CreateLeaseAsync(CreateLeaseDto dto, Guid currentUserId, string currentUserRole)
+    public async Task<Guid> CreateLeaseAsync(
+        CreateLeaseDto dto,
+        Guid currentUserId,
+        string currentUserRole
+    )
     {
         // Only landlords, agents, and admins can create leases
-        if (currentUserRole != nameof(Role.Landlord) &&
-            currentUserRole != nameof(Role.Agent) &&
-            currentUserRole != nameof(Role.Admin))
-            throw new UnauthorizedAccessException("Only landlords, agents, and admins can create leases.");
+        if (
+            currentUserRole != nameof(Role.Landlord)
+            && currentUserRole != nameof(Role.Agent)
+            && currentUserRole != nameof(Role.Admin)
+        )
+            throw new UnauthorizedAccessException(
+                "Only landlords, agents, and admins can create leases."
+            );
 
         // Verify the property exists
         var property = await _propertyRepository.GetByIdAsync(dto.PropertyId);
-        if (property == null) throw new KeyNotFoundException("Property not found.");
+        if (property == null)
+            throw new KeyNotFoundException("Property not found.");
 
         // Ownership check: landlord must own the property, or be admin/agent
-        if (currentUserRole != nameof(Role.Admin) &&
-            currentUserRole != nameof(Role.Agent) &&
-            property.LandlordId != currentUserId)
-            throw new UnauthorizedAccessException("You can only create leases for your own properties.");
+        if (
+            currentUserRole != nameof(Role.Admin)
+            && currentUserRole != nameof(Role.Agent)
+            && property.LandlordId != currentUserId
+        )
+            throw new UnauthorizedAccessException(
+                "You can only create leases for your own properties."
+            );
 
         var lease = new Lease(
             propertyId: dto.PropertyId,
@@ -70,23 +87,28 @@ public class LeaseService : ILeaseService
         return lease.Id;
     }
 
-    public async Task<IEnumerable<LeaseDto>> GetMyLeasesAsync(Guid currentUserId, string currentUserRole)
-{
-    // Landlords see leases for their properties; tenants see their own leases; admins see all
-    var allLeases = await GetLeasesAsync();
-
-    return currentUserRole switch
+    public async Task<IEnumerable<LeaseDto>> GetMyLeasesAsync(
+        Guid currentUserId,
+        string currentUserRole
+    )
     {
-        "Landlord" => allLeases.Where(l => l.LandlordId == currentUserId),
-        "Tenant" => allLeases.Where(l => l.TenantId == currentUserId),
-        "Admin" => allLeases,
-        _ => Enumerable.Empty<LeaseDto>()
-    };
-}
+        // Landlords see leases for their properties; tenants see their own leases; admins see all
+        var allLeases = await GetLeasesAsync();
 
-public async Task<LeaseDto?> GetMyActiveLeaseAsync(Guid currentUserId, string currentUserRole)
-{
-    var myLeases = await GetMyLeasesAsync(currentUserId, currentUserRole);
-    return myLeases.FirstOrDefault(l => l.Status == "Active");
-}
+        return currentUserRole switch
+        {
+            "Landlord" => allLeases.Where(l => l.LandlordId == currentUserId),
+            "Tenant" => allLeases.Where(l => l.TenantId == currentUserId),
+            "Admin" => allLeases,
+            _ => Enumerable.Empty<LeaseDto>(),
+        };
+    }
+
+    public async Task<LeaseDto?> GetMyActiveLeaseAsync(Guid currentUserId, string currentUserRole)
+    {
+        var myLeases = await GetMyLeasesAsync(currentUserId, currentUserRole);
+        return myLeases.FirstOrDefault(l =>
+            string.Equals(l.Status, "Active", StringComparison.OrdinalIgnoreCase)
+        );
+    }
 }

@@ -64,7 +64,7 @@ export default function AdminAllLeases() {
     );
   }
 
-  const statuses = ['All', 'Active', 'Expired'];
+  const statuses = ['All', 'Active', 'Expired', 'Terminated'];
   const data = statusFilter === 'All' ? leases : leases.filter((l) => l.status === statusFilter);
 
   const columns = [
