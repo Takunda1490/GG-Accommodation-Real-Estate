@@ -69,9 +69,9 @@ public class PropertiesController : ControllerBase
     }
 
     // POST: api/properties/rental
-    // Creates a new rental property. Requires AgentOrAdmin role.
+    // Creates a new rental property. Requires LandlordOrAgentOrAdmin role.
     [HttpPost("rental")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<ActionResult<Guid>> CreateRentalProperty(
         [FromBody] CreateRentalPropertyDto dto
     )
@@ -94,9 +94,9 @@ public class PropertiesController : ControllerBase
     }
 
     // POST: api/properties/sales
-    // Creates a new sales property. Requires AgentOrAdmin role.
+    // Creates a new sales property. Requires LandLordOrAgentOrAdmin role.
     [HttpPost("sales")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<ActionResult<Guid>> CreateSalesProperty([FromBody] CreateSalesPropertyDto dto)
     {
         var userId = User.GetUserId();
@@ -113,9 +113,9 @@ public class PropertiesController : ControllerBase
     }
 
     // PUT: api/properties/{id}
-    // Updates an existing property. Requires AgentOrAdmin role.
+    // Updates an existing property. Requires LandlordOrAgentOrAdmin role.
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<IActionResult> UpdateProperty(Guid id, [FromBody] CreateRentalPropertyDto dto)
     {
         var userId = User.GetUserId();
@@ -136,9 +136,9 @@ public class PropertiesController : ControllerBase
     }
 
     // DELETE: api/properties/{id}
-    // Soft-deletes a property. Requires AgentOrAdmin role.
+    // Soft-deletes a property. Requires LandLordOrAgentOrAdmin role.
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<IActionResult> DeleteProperty(Guid id)
     {
         var userId = User.GetUserId();
@@ -159,9 +159,9 @@ public class PropertiesController : ControllerBase
     }
 
     // POST: api/properties/{id}/images
-    // Uploads an image for a property via ImageKit. Requires AgentOrAdmin role.
+    // Uploads an image for a property via ImageKit. Requires LandLordAgentOrAdmin role.
     [HttpPost("{id:guid}/images")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<IActionResult> UploadImage(Guid id, IFormFile file)
     {
         if (file == null || file.Length == 0)
@@ -200,9 +200,9 @@ public class PropertiesController : ControllerBase
     }
 
     // DELETE: api/properties/{id}/images/{imageId}
-    // Deletes a property image from both ImageKit and the database. Requires AgentOrAdmin role.
+    // Deletes a property image from both ImageKit and the database. Requires LandlordOrAgentOrAdmin role.
     [HttpDelete("{id:guid}/images/{imageId:guid}")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<IActionResult> DeleteImage(Guid id, Guid imageId)
     {
         var userId = User.GetUserId();
