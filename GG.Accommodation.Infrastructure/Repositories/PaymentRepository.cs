@@ -17,16 +17,16 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<Payment?> GetByIdAsync(Guid id)
     {
-        return await _context.Payments
-            .Include(p => p.Lease)
+        return await _context
+            .Payments.Include(p => p.Lease)
             .Include(p => p.Tenant)
             .FirstOrDefaultAsync(p => p.Id == id);
     }
 
     public async Task<IEnumerable<Payment>> GetByTenantIdAsync(Guid tenantId)
     {
-        return await _context.Payments
-            .Include(p => p.Lease)
+        return await _context
+            .Payments.Include(p => p.Lease)
             .Where(p => p.TenantId == tenantId)
             .OrderByDescending(p => p.DueDate)
             .ToListAsync();
@@ -34,16 +34,16 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<IEnumerable<Payment>> GetByLeaseIdAsync(Guid leaseId)
     {
-        return await _context.Payments
-            .Where(p => p.LeaseId == leaseId)
+        return await _context
+            .Payments.Where(p => p.LeaseId == leaseId)
             .OrderBy(p => p.DueDate)
             .ToListAsync();
     }
 
     public async Task<IEnumerable<Payment>> GetByStatusAsync(PaymentStatus status)
     {
-        return await _context.Payments
-            .Include(p => p.Tenant)
+        return await _context
+            .Payments.Include(p => p.Tenant)
             .Include(p => p.Lease)
             .Where(p => p.Status == status)
             .OrderBy(p => p.DueDate)
@@ -52,8 +52,8 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<IEnumerable<Payment>> GetOverduePaymentsAsync(DateTime asOfDate)
     {
-        return await _context.Payments
-            .Include(p => p.Tenant)
+        return await _context
+            .Payments.Include(p => p.Tenant)
             .Include(p => p.Lease)
             .Where(p => p.Status == PaymentStatus.Pending && p.DueDate < asOfDate)
             .OrderBy(p => p.DueDate)
@@ -63,16 +63,19 @@ public class PaymentRepository : IPaymentRepository
     public async Task AddAsync(Payment payment)
     {
         await _context.Payments.AddAsync(payment);
+        await _context.SaveChangesAsync();
     }
 
-    public void Update(Payment payment)
+        public void Update(Payment payment)
     {
         _context.Payments.Update(payment);
+        _context.SaveChanges();
     }
 
     public void Remove(Payment payment)
     {
         _context.Payments.Remove(payment);
+        _context.SaveChanges();
     }
 
     public async Task<bool> ExistsAsync(Guid id)
@@ -87,8 +90,8 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<decimal> GetTotalPaidByTenantAsync(Guid tenantId)
     {
-        return await _context.Payments
-            .Where(p => p.TenantId == tenantId && p.Status == PaymentStatus.Paid)
+        return await _context
+            .Payments.Where(p => p.TenantId == tenantId && p.Status == PaymentStatus.Paid)
             .SumAsync(p => p.Amount.Amount);
     }
 }
