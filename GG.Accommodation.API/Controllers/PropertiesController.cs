@@ -22,7 +22,8 @@ public class PropertiesController : ControllerBase
     public PropertiesController(
         IPropertyService propertyService,
         IImageService imageService,
-        IListingAccessService listingAccessService)
+        IListingAccessService listingAccessService
+    )
     {
         _propertyService = propertyService;
         _imageService = imageService;
@@ -58,7 +59,10 @@ public class PropertiesController : ControllerBase
             var userId = User.GetUserId();
             var hasAccess = await _listingAccessService.CheckAccessAsync(userId, id);
             if (!hasAccess.HasAccess)
-                return Forbid("Access to this listing requires a purchase.");
+                return StatusCode(
+                    StatusCodes.Status403Forbidden,
+                    new { error = "Access to this listing requires a purchase." }
+                );
         }
 
         return Ok(property);
@@ -76,7 +80,11 @@ public class PropertiesController : ControllerBase
         var userRole = User.GetAppRole();
         try
         {
-            var propertyId = await _propertyService.CreateRentalPropertyAsync(dto, userId, userRole);
+            var propertyId = await _propertyService.CreateRentalPropertyAsync(
+                dto,
+                userId,
+                userRole
+            );
             return CreatedAtAction(nameof(GetPropertyById), new { id = propertyId }, propertyId);
         }
         catch (UnauthorizedAccessException)
@@ -165,7 +173,11 @@ public class PropertiesController : ControllerBase
         try
         {
             using var stream = file.OpenReadStream();
-            var imageUrl = await _imageService.UploadImageAsync(stream, file.FileName, file.ContentType);
+            var imageUrl = await _imageService.UploadImageAsync(
+                stream,
+                file.FileName,
+                file.ContentType
+            );
 
             // Extract file ID from URL for ImageKit deletion later
             var uri = new Uri(imageUrl);
@@ -212,21 +224,21 @@ public class PropertiesController : ControllerBase
     }
 
     // GET: api/properties/my
-// Returns properties owned by current user (landlord/agent)
-[HttpGet("my")]
-[Authorize(Policy = "LandlordOrAgentOrAdmin")]
-public async Task<ActionResult<IEnumerable<PropertyDto>>> GetMyProperties()
-{
-    var userId = User.GetUserId();
-    var userRole = User.GetAppRole();
-    try
+    // Returns properties owned by current user (landlord/agent)
+    [HttpGet("my")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
+    public async Task<ActionResult<IEnumerable<PropertyDto>>> GetMyProperties()
     {
-        var properties = await _propertyService.GetMyPropertiesAsync(userId, userRole);
-        return Ok(properties);
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            var properties = await _propertyService.GetMyPropertiesAsync(userId, userRole);
+            return Ok(properties);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
     }
-    catch (UnauthorizedAccessException)
-    {
-        return Forbid();
-    }
-}
 }
