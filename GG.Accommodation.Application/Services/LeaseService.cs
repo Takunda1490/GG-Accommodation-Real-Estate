@@ -99,6 +99,7 @@ public class LeaseService : ILeaseService
         {
             "Landlord" => allLeases.Where(l => l.LandlordId == currentUserId),
             "Tenant" => allLeases.Where(l => l.TenantId == currentUserId),
+            "Agent" => allLeases.Where(l => l.AgentId == currentUserId),
             "Admin" => allLeases,
             _ => Enumerable.Empty<LeaseDto>(),
         };

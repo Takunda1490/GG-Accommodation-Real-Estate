@@ -21,9 +21,9 @@ public class LeasesController : ControllerBase
     }
 
     // GET: api/leases
-    // Returns all leases.
+    // Returns all leases.Admin only.
     [HttpGet]
-    [Authorize(Policy = "AuthenticatedUser")]
+    [Authorize(Policy = "AdminOnly")]
     public async Task<ActionResult<IEnumerable<LeaseDto>>> GetLeases()
     {
         var leases = await _leaseService.GetLeasesAsync();

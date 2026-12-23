@@ -14,9 +14,9 @@ export default function AgentLeases() {
   useEffect(() => {
     const load = async () => {
       try {
-        const data = await apiFetch('/api/leases');
+        const data = await apiFetch('/api/leases/my');
         const list = Array.isArray(data) ? data : [];
-        setLeases(list.filter((l) => l.agentId === null));
+        setLeases(list);
       } catch (err) {
         toastError(err.message || 'Failed to load leases');
       } finally {
@@ -62,9 +62,7 @@ export default function AgentLeases() {
       sortable: true,
       sortValue: (l) => l.rentAmount ?? 0,
       render: (l) => (
-        <span className="text-dark font-medium">
-          ${l.rentAmount?.toLocaleString() ?? '0.00'}
-        </span>
+        <span className="text-dark font-medium">${l.rentAmount?.toLocaleString() ?? '0.00'}</span>
       ),
     },
     {
@@ -83,10 +81,7 @@ export default function AgentLeases() {
 
   return (
     <div className="max-w-7xl mx-auto">
-      <PageHeader
-        title="My Leases"
-        subtitle={`Leases assigned to you (${leases.length}).`}
-      />
+      <PageHeader title="My Leases" subtitle={`Leases assigned to you (${leases.length}).`} />
 
       <DataTable
         columns={columns}
