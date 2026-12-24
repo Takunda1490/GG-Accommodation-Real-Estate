@@ -30,6 +30,20 @@ public class UsersController : ControllerBase
         return Ok(users);
     }
 
+    // GET: api/users/paged?page=1&pageSize=20&search=&role=
+    // Paged + searchable user listing. Admin only (class-level policy covers this).
+    [HttpGet("paged")]
+    public async Task<ActionResult<PagedResult<UserDto>>> GetUsersPaged(
+        [FromQuery] string? search = null,
+        [FromQuery] string? role = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20
+    )
+    {
+        var (items, total) = await _authService.GetUsersPagedAsync(search, role, page, pageSize);
+        return Ok(new PagedResult<UserDto>(items, total, page, pageSize));
+    }
+
     // PATCH: api/users/{id}/role
     // Updates a user's role. Requires Admin role.
     [HttpPatch("{id:guid}/role")]
@@ -58,5 +72,39 @@ public class UsersController : ControllerBase
         return NoContent();
     }
 
-    
+    // PATCH: api/users/{id}
+    // Admin edits another user's display name and phone.
+    [HttpPatch("{id:guid}")]
+    public async Task<IActionResult> UpdateUser(Guid id, [FromBody] UpdateUserDto dto)
+    {
+        if (string.IsNullOrWhiteSpace(dto.FullName))
+            return BadRequest("FullName is required.");
+
+        var success = await _authService.UpdateUserProfileAsync(id, dto);
+        return success ? NoContent() : NotFound($"User with ID {id} not found.");
+    }
+
+    // PATCH: api/users/{id}/status
+    // Activates or deactivates a user. Cannot change own status.
+    [HttpPatch("{id:guid}/status")]
+    public async Task<IActionResult> SetUserActive(Guid id, [FromBody] SetUserActiveRequest request)
+    {
+        if (id == User.GetUserId())
+            return BadRequest("You cannot change your own status.");
+
+        var success = await _authService.SetUserActiveAsync(id, request.Active);
+        return success ? NoContent() : NotFound($"User with ID {id} not found.");
+    }
+
+    // DELETE: api/users/{id}
+    // Soft-deletes a user. Cannot delete your own account.
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteUser(Guid id)
+    {
+        if (id == User.GetUserId())
+            return BadRequest("You cannot delete your own account.");
+
+        var success = await _authService.DeleteUserAsync(id);
+        return success ? NoContent() : NotFound($"User with ID {id} not found.");
+    }
 }

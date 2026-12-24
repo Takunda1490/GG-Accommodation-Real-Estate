@@ -76,4 +76,59 @@ public class AuthService : IAuthService
         await _userRepository.UpdateAsync(user);
         return true;
     }
+
+    public async Task<(IEnumerable<UserDto> Items, int TotalCount)> GetUsersPagedAsync(
+        string? search,
+        string? role,
+        int page,
+        int pageSize
+    )
+    {
+        Role? roleEnum = null;
+        if (
+            !string.IsNullOrWhiteSpace(role)
+            && Enum.TryParse<Role>(role, ignoreCase: true, out var parsed)
+            && Enum.IsDefined(parsed)
+        )
+        {
+            roleEnum = parsed;
+        }
+
+        var (users, total) = await _userRepository.GetPagedAsync(search, roleEnum, page, pageSize);
+        return (_mapper.Map<IEnumerable<UserDto>>(users), total);
+    }
+
+    public async Task<bool> UpdateUserProfileAsync(Guid id, UpdateUserDto dto)
+    {
+        var user = await _userRepository.GetByIdAsync(id);
+        if (user == null)
+            return false;
+
+        // UpdateProfile writes all three fields (name, phone, avatar).
+        // Preserve the current avatar since this endpoint only edits name/phone.
+        user.UpdateProfile(dto.FullName, dto.Phone, user.AvatarUrl);
+        await _userRepository.UpdateAsync(user);
+        return true;
+    }
+
+    public async Task<bool> SetUserActiveAsync(Guid id, bool active)
+    {
+        var user = await _userRepository.GetByIdAsync(id);
+        if (user == null)
+            return false;
+
+        user.SetActive(active);
+        await _userRepository.UpdateAsync(user);
+        return true;
+    }
+
+    public async Task<bool> DeleteUserAsync(Guid id)
+    {
+        var user = await _userRepository.GetByIdAsync(id);
+        if (user == null)
+            return false;
+
+        await _userRepository.DeleteAsync(id);
+        return true;
+    }
 }
