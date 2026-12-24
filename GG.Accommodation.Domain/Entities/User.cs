@@ -11,6 +11,7 @@ public class User : AuditableEntity
     public string? Phone { get; protected set; }
     public string? AvatarUrl { get; protected set; }
     public Role Role { get; protected set; }
+    public bool IsActive { get; protected set; } = true;
 
     protected User() { }
 
@@ -65,6 +66,18 @@ public class User : AuditableEntity
         FullName = fullName;
         Phone = phone;
         AvatarUrl = avatarUrl;
+        UpdateTimestamp();
+    }
+
+    // Activates/deactivates the user. Separate from soft-delete (IsDeleted):
+    // deactivated users remain in the DB and are still visible to admins, but
+    // should not be able to act. Enforcement of the flag is a follow-up.
+    public void SetActive(bool active)
+    {
+        if (IsActive == active)
+            return;
+
+        IsActive = active;
         UpdateTimestamp();
     }
 
