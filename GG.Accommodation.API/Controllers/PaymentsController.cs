@@ -36,6 +36,52 @@ public class PaymentsController : ControllerBase
         }
     }
 
+    // GET: api/payments?status=Pending&page=1&pageSize=20
+    // Returns a paged list of all payments. Admin only.
+    [HttpGet]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<ActionResult<object>> GetAllPayments(
+        [FromQuery] string? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20
+    )
+    {
+        var userRole = GetCurrentUserRole();
+        try
+        {
+            var (items, total) = await _paymentService.GetAllPaymentsAsync(
+                status,
+                page,
+                pageSize,
+                userRole
+            );
+            return Ok(
+                new
+                {
+                    items,
+                    totalCount = total,
+                    page,
+                    pageSize,
+                }
+            );
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    // GET: api/payments/stats
+    // Returns payment totals and per-status counts. Admin only.
+    [HttpGet("stats")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<ActionResult<object>> GetPaymentStats()
+    {
+        var totalPaid = await _paymentService.GetTotalPaidAsync();
+        var counts = await _paymentService.GetStatusCountsAsync();
+        return Ok(new { totalPaid, counts });
+    }
+
     private Guid GetCurrentUserId()
     {
         var userIdClaim =

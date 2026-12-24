@@ -60,6 +60,54 @@ public class PaymentRepository : IPaymentRepository
             .ToListAsync();
     }
 
+        public async Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
+        PaymentStatus? status,
+        Guid? tenantId,
+        Guid? leaseId,
+        int page,
+        int pageSize)
+    {
+        var query = _context
+            .Payments.AsNoTracking()
+            .Include(p => p.Lease)
+            .AsQueryable();
+
+        if (status.HasValue)
+            query = query.Where(p => p.Status == status.Value);
+        if (tenantId.HasValue)
+            query = query.Where(p => p.TenantId == tenantId.Value);
+        if (leaseId.HasValue)
+            query = query.Where(p => p.LeaseId == leaseId.Value);
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(p => p.DueDate)
+            .Skip((Math.Max(page, 1) - 1) * pageSize)
+            .Take(Math.Clamp(pageSize, 1, 100))
+            .ToListAsync();
+
+        return (items, total);
+    }
+
+    public async Task<decimal> GetTotalPaidAsync()
+    {
+        var sum = await _context
+            .Payments.Where(p => p.Status == PaymentStatus.Paid)
+            .Select(p => (decimal?)p.Amount.Amount)
+            .SumAsync();
+        return sum ?? 0m;
+    }
+
+    public async Task<Dictionary<string, int>> GetStatusCountsAsync()
+    {
+        var rows = await _context
+            .Payments.GroupBy(p => p.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        return rows.ToDictionary(r => r.Status.ToString(), r => r.Count);
+    }
+
     public async Task AddAsync(Payment payment)
     {
         await _context.Payments.AddAsync(payment);
