@@ -1,8 +1,8 @@
+using AutoMapper;
 using GG.Accommodation.Application.DTOs;
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
-using AutoMapper;
 
 namespace GG.Accommodation.Application.Services;
 
@@ -14,7 +14,11 @@ public class AuthService : IAuthService
     private readonly IPropertyRepository _propertyRepository;
     private readonly IMapper _mapper;
 
-    public AuthService(IUserRepository userRepository, IPropertyRepository propertyRepository, IMapper mapper)
+    public AuthService(
+        IUserRepository userRepository,
+        IPropertyRepository propertyRepository,
+        IMapper mapper
+    )
     {
         _userRepository = userRepository;
         _propertyRepository = propertyRepository;
@@ -29,13 +33,19 @@ public class AuthService : IAuthService
     }
 
     // Checks whether a user is authorized to perform an action on a property
-    public async Task<bool> IsUserAuthorizedForPropertyAsync(Guid userId, Guid propertyId, string requiredRole)
+    public async Task<bool> IsUserAuthorizedForPropertyAsync(
+        Guid userId,
+        Guid propertyId,
+        string requiredRole
+    )
     {
         var user = await _userRepository.GetByIdAsync(userId);
-        if (user == null) return false;
+        if (user == null)
+            return false;
 
         var property = await _propertyRepository.GetByIdAsync(propertyId);
-        if (property == null) return false;
+        if (property == null)
+            return false;
 
         // Admins and users with the required role are authorized
         if (user.Role.ToString() == requiredRole || user.Role.ToString() == nameof(Role.Admin))
@@ -59,20 +69,10 @@ public class AuthService : IAuthService
     public async Task<bool> UpdateUserRoleAsync(Guid userId, Role newRole)
     {
         var user = await _userRepository.GetByIdAsync(userId);
-        if (user == null) return false;
+        if (user == null)
+            return false;
 
-        // Use reflection to set the protected Role property
-        var roleProperty = typeof(User).GetProperty("Role",
-            System.Reflection.BindingFlags.Public |
-            System.Reflection.BindingFlags.NonPublic |
-            System.Reflection.BindingFlags.Instance);
-
-        if (roleProperty != null && roleProperty.CanWrite)
-        {
-            roleProperty.SetValue(user, newRole);
-        }
-
-        user.UpdateTimestamp();
+        user.ChangeRole(newRole);
         await _userRepository.UpdateAsync(user);
         return true;
     }

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using GG.Accommodation.Application.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,8 +22,8 @@ public class PaymentsController : ControllerBase
     [Authorize(Policy = "TenantOrAdmin")]
     public async Task<ActionResult<IEnumerable<PaymentDto>>> GetMyPayments()
     {
-        var userId = GetCurrentUserId();
-        var userRole = GetCurrentUserRole();
+                var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
         try
         {
             var payments = await _paymentService.GetMyPaymentsAsync(userId, userRole);
@@ -36,25 +35,49 @@ public class PaymentsController : ControllerBase
         }
     }
 
-    private Guid GetCurrentUserId()
+    // GET: api/payments?status=Pending&page=1&pageSize=20
+    // Returns a paged list of all payments. Admin only.
+    [HttpGet]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<ActionResult<object>> GetAllPayments(
+        [FromQuery] string? status = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20
+    )
     {
-        var userIdClaim =
-            User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? User.FindFirst("sub")?.Value
-            ?? User.FindFirst("userId")?.Value;
-        return Guid.Parse(userIdClaim);
+                var userRole = User.GetAppRole();
+        try
+        {
+            var (items, total) = await _paymentService.GetAllPaymentsAsync(
+                status,
+                page,
+                pageSize,
+                userRole
+            );
+            return Ok(
+                new
+                {
+                    items,
+                    totalCount = total,
+                    page,
+                    pageSize,
+                }
+            );
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
     }
 
-    private string GetCurrentUserRole()
+    // GET: api/payments/stats
+    // Returns payment totals and per-status counts. Admin only.
+    [HttpGet("stats")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<ActionResult<object>> GetPaymentStats()
     {
-        // Check the "app_role" claim first (populated from app_metadata.app_role by JWT middleware)
-        var appRole = User.FindFirst("app_role")?.Value;
-        if (!string.IsNullOrWhiteSpace(appRole))
-            return appRole;
-
-        // Fall back to standard role claims
-        return User.FindFirst(ClaimTypes.Role)?.Value
-            ?? User.FindFirst("role")?.Value
-            ?? string.Empty;
+        var totalPaid = await _paymentService.GetTotalPaidAsync();
+        var counts = await _paymentService.GetStatusCountsAsync();
+        return Ok(new { totalPaid, counts });
     }
 }

@@ -14,7 +14,13 @@ public class User : AuditableEntity
 
     protected User() { }
 
-    public User(string email, string fullName, Role role, string? phone = null, string? avatarUrl = null)
+    public User(
+        string email,
+        string fullName,
+        Role role,
+        string? phone = null,
+        string? avatarUrl = null
+    )
     {
         Email = email;
         FullName = fullName;
@@ -23,7 +29,14 @@ public class User : AuditableEntity
         AvatarUrl = avatarUrl;
     }
 
-    protected User(Guid id, string email, string fullName, Role role, string? phone = null, string? avatarUrl = null)
+    protected User(
+        Guid id,
+        string email,
+        string fullName,
+        Role role,
+        string? phone = null,
+        string? avatarUrl = null
+    )
         : base(id)
     {
         Email = email;
@@ -34,7 +47,14 @@ public class User : AuditableEntity
     }
 
     // Factory method to create a user with an explicit Supabase auth GUID
-    public static User WithSupabaseId(Guid supabaseId, string email, string fullName, Role role, string? phone = null, string? avatarUrl = null)
+    public static User WithSupabaseId(
+        Guid supabaseId,
+        string email,
+        string fullName,
+        Role role,
+        string? phone = null,
+        string? avatarUrl = null
+    )
     {
         return new User(supabaseId, email, fullName, role, phone, avatarUrl);
     }
@@ -45,6 +65,15 @@ public class User : AuditableEntity
         FullName = fullName;
         Phone = phone;
         AvatarUrl = avatarUrl;
+        UpdateTimestamp();
+    }
+
+    public void ChangeRole(Role newRole)
+    {
+        if (Role == newRole)
+            return;
+
+        Role = newRole;
         UpdateTimestamp();
     }
 }

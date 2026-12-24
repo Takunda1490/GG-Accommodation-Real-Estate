@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using GG.Accommodation.Application.DTOs;
 using GG.Accommodation.Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -26,7 +25,7 @@ public class NotificationsController : ControllerBase
     [HttpGet("unread")]
     public async Task<ActionResult<IEnumerable<NotificationDto>>> GetUnread()
     {
-        var userId = GetCurrentUserId();
+        var userId = User.GetUserId();
         var notifications = await _notificationService.GetUnreadAsync(userId);
         return Ok(notifications);
     }
@@ -36,7 +35,7 @@ public class NotificationsController : ControllerBase
     [HttpGet("unread/count")]
     public async Task<ActionResult<int>> GetUnreadCount()
     {
-        var userId = GetCurrentUserId();
+        var userId = User.GetUserId();
         var count = await _notificationService.GetUnreadCountAsync(userId);
         return Ok(count);
     }
@@ -49,7 +48,7 @@ public class NotificationsController : ControllerBase
         [FromQuery] int pageSize = 20
     )
     {
-        var userId = GetCurrentUserId();
+        var userId = User.GetUserId();
         var notifications = await _notificationService.GetHistoryAsync(userId, page, pageSize);
         return Ok(notifications);
     }
@@ -59,7 +58,7 @@ public class NotificationsController : ControllerBase
     [HttpPatch("{id:guid}/read")]
     public async Task<IActionResult> MarkAsRead(Guid id)
     {
-        var userId = GetCurrentUserId();
+        var userId = User.GetUserId();
         var result = await _notificationService.MarkAsReadAsync(id, userId);
         if (!result)
             return NotFound();
@@ -71,33 +70,8 @@ public class NotificationsController : ControllerBase
     [HttpPatch("read-all")]
     public async Task<ActionResult<int>> MarkAllAsRead()
     {
-        var userId = GetCurrentUserId();
+        var userId = User.GetUserId();
         var count = await _notificationService.MarkAllAsReadAsync(userId);
         return Ok(count);
-    }
-
-    // Helper: extract current user ID from JWT claims
-    private Guid GetCurrentUserId()
-    {
-        var userIdClaim =
-            User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? User.FindFirst("sub")?.Value
-            ?? User.FindFirst("userId")?.Value;
-
-        if (string.IsNullOrWhiteSpace(userIdClaim))
-            throw new UnauthorizedAccessException("User ID claim not found in token");
-
-        return Guid.Parse(userIdClaim);
-    }
-
-    private string GetCurrentUserRole()
-    {
-        var appRole = User.FindFirst("app_role")?.Value;
-        if (!string.IsNullOrWhiteSpace(appRole))
-            return appRole;
-
-        return User.FindFirst(ClaimTypes.Role)?.Value
-            ?? User.FindFirst("role")?.Value
-            ?? string.Empty;
     }
 }

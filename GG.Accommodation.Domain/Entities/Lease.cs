@@ -1,7 +1,7 @@
-using GG.Accommodation.Domain.Enums;
-using GG.Accommodation.Domain.ValueObjects;
 using System.Collections.Generic;
 using System.Linq;
+using GG.Accommodation.Domain.Enums;
+using GG.Accommodation.Domain.ValueObjects;
 
 namespace GG.Accommodation.Domain.Entities;
 
@@ -17,12 +17,20 @@ public class Lease : AuditableEntity
     public DateTime EndDate { get; protected set; }
     public Money MonthlyRent { get; protected set; } = null!;
     public Money SecurityDeposit { get; protected set; } = null!;
-    public string Status { get; protected set; } = "active";
+    public string Status { get; protected set; } = "Active";
 
     protected Lease() { }
 
-    public Lease(Guid propertyId, Guid tenantId, Guid landlordId, Guid? agentId,
-        DateTime startDate, DateTime endDate, Money monthlyRent, Money securityDeposit)
+    public Lease(
+        Guid propertyId,
+        Guid tenantId,
+        Guid landlordId,
+        Guid? agentId,
+        DateTime startDate,
+        DateTime endDate,
+        Money monthlyRent,
+        Money securityDeposit
+    )
     {
         PropertyId = propertyId;
         TenantId = tenantId;
@@ -35,7 +43,12 @@ public class Lease : AuditableEntity
     }
 
     // Updates lease terms (dates, rent, deposit)
-    public void UpdateTerms(DateTime startDate, DateTime endDate, Money monthlyRent, Money securityDeposit)
+    public void UpdateTerms(
+        DateTime startDate,
+        DateTime endDate,
+        Money monthlyRent,
+        Money securityDeposit
+    )
     {
         StartDate = startDate;
         EndDate = endDate;
@@ -45,9 +58,24 @@ public class Lease : AuditableEntity
     }
 
     // Changes the lease status (e.g. "active", "expired", "terminated")
+    private static readonly string[] AllowedStatuses = { "Active", "Expired", "Terminated" };
+
     public void ChangeStatus(string status)
     {
-        Status = status;
+        if (string.IsNullOrWhiteSpace(status))
+            throw new ArgumentException("Lease status is required.", nameof(status));
+
+        var match = AllowedStatuses.FirstOrDefault(s =>
+            s.Equals(status.Trim(), StringComparison.OrdinalIgnoreCase)
+        );
+
+        if (match is null)
+            throw new ArgumentException(
+                $"Invalid lease status '{status}'. Allowed: {string.Join(", ", AllowedStatuses)}.",
+                nameof(status)
+            );
+
+        Status = match;
         UpdateTimestamp();
     }
 }

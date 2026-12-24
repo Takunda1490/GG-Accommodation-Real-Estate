@@ -18,10 +18,10 @@ using GG.Accommodation.Infrastructure.Data;
 using GG.Accommodation.Infrastructure.Repositories;
 using GG.Accommodation.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Resend;
-using Microsoft.AspNetCore.Diagnostics;
 
 Env.Load(); // Loads .env from project root
 var builder = WebApplication.CreateBuilder(args);
@@ -110,12 +110,6 @@ builder
             {
                 if (context.Principal?.Identity is ClaimsIdentity identity)
                 {
-                    // --- Debug: log all claims to console ---
-                    foreach (var claim in identity.Claims)
-                    {
-                        Console.WriteLine($"[AUTH CLAIM] {claim.Type} = {claim.Value}");
-                    }
-
                     string? role = null;
 
                     // Approach 1: Read app_metadata claim (JSON object containing app_role)
@@ -148,18 +142,12 @@ builder
 
                     if (!string.IsNullOrWhiteSpace(role))
                     {
-                        Console.WriteLine($"[AUTH ROLE] Resolved app role: {role}");
-
                         if (!identity.HasClaim(identity.RoleClaimType, role))
                             identity.AddClaim(new Claim(identity.RoleClaimType, role));
                         if (!identity.HasClaim(ClaimTypes.Role, role))
                             identity.AddClaim(new Claim(ClaimTypes.Role, role));
                         if (!identity.HasClaim("app_role", role))
                             identity.AddClaim(new Claim("app_role", role));
-                    }
-                    else
-                    {
-                        Console.WriteLine("[AUTH ROLE] WARNING: No app role found in token claims");
                     }
                 }
 
@@ -234,22 +222,21 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// ============================================================
-        // Seed initial data (users, properties, leases) on startup
-        // ============================================================
-        using (var scope = app.Services.CreateScope())
-        {
-            var services = scope.ServiceProvider;
-            try
-            {
-                await SeedData.Initialize(services);
-            }
-            catch (Exception ex)
-            {
-                var logger = services.GetRequiredService<ILogger<Program>>();
-                logger.LogError(ex, "An error occurred seeding the database.");
-            }
-        }
+// Seed initial data (users, properties, leases) on startup — development only
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    var services = scope.ServiceProvider;
+    try
+    {
+        await SeedData.Initialize(services);
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "An error occurred seeding the database.");
+    }
+}
 
 app.UseExceptionHandler(exceptionHandlerApp =>
 {
@@ -257,13 +244,13 @@ app.UseExceptionHandler(exceptionHandlerApp =>
     {
         context.Response.StatusCode = 500;
         context.Response.ContentType = "application/json";
-        var exceptionHandlerPathFeature = context.Features.Get<IExceptionHandlerPathFeature>();
-        if (exceptionHandlerPathFeature?.Error != null)
+        var error = context.Features.Get<IExceptionHandlerPathFeature>()?.Error;
+        if (error is not null)
         {
-            await context.Response.WriteAsync(
-                $"{{\"error\":\"{exceptionHandlerPathFeature.Error.Message}\"}}"
-            );
+            var logger = context.RequestServices.GetRequiredService<ILogger<Program>>();
+            logger.LogError(error, "Unhandled exception");
         }
+        await context.Response.WriteAsJsonAsync(new { error = "An unexpected error occurred." });
     });
 });
 

@@ -200,7 +200,13 @@ public class PropertyService : IPropertyService
     }
 
     // Adds an image to a property (only owner, assigned agent, or admin)
-    public async Task AddImageAsync(Guid propertyId, string imageUrl, string imageKitFileId, Guid currentUserId, string currentUserRole)
+    public async Task AddImageAsync(
+        Guid propertyId,
+        string imageUrl,
+        string imageKitFileId,
+        Guid currentUserId,
+        string currentUserRole
+    )
     {
         var property = await _propertyRepository.GetByIdAsync(propertyId);
         if (property == null)
@@ -225,7 +231,12 @@ public class PropertyService : IPropertyService
     }
 
     // Removes an image from a property (only owner, assigned agent, or admin)
-    public async Task RemoveImageAsync(Guid propertyId, Guid imageId, Guid currentUserId, string currentUserRole)
+    public async Task RemoveImageAsync(
+        Guid propertyId,
+        Guid imageId,
+        Guid currentUserId,
+        string currentUserRole
+    )
     {
         var property = await _propertyRepository.GetByIdAsync(propertyId);
         if (property == null)
@@ -244,24 +255,33 @@ public class PropertyService : IPropertyService
         await _propertyRepository.UpdateAsync(property);
     }
 
-    public async Task<IEnumerable<PropertyDto>> GetMyPropertiesAsync(Guid currentUserId, string currentUserRole)
-{
-    // Only landlords and agents can see their own properties
-    if (currentUserRole != "Landlord" && currentUserRole != "Agent" && currentUserRole != "Admin")
-        throw new UnauthorizedAccessException("Only landlords and agents can view owned properties");
+    public async Task<IEnumerable<PropertyDto>> GetMyPropertiesAsync(
+        Guid currentUserId,
+        string currentUserRole
+    )
+    {
+        // Only landlords and agents can see their own properties
+        if (
+            currentUserRole != "Landlord"
+            && currentUserRole != "Agent"
+            && currentUserRole != "Admin"
+        )
+            throw new UnauthorizedAccessException(
+                "Only landlords and agents can view owned properties"
+            );
 
-    var filter = new PropertyFilterDto(
-        ListingType: null,
-        Status: null,
-        LandlordId: currentUserRole == "Admin" ? null : currentUserId,
-        AgentId: currentUserRole == "Agent" ? currentUserId : null,
-        MinBedrooms: null,
-        MinPrice: null,
-        MaxPrice: null,
-        Location: null,
-        Search: null
-    );
+        var filter = new PropertyFilterDto(
+            ListingType: null,
+            Status: null,
+            LandlordId: currentUserRole == "Admin" ? null : currentUserId,
+            AgentId: currentUserRole == "Agent" ? currentUserId : null,
+            MinBedrooms: null,
+            MinPrice: null,
+            MaxPrice: null,
+            Location: null,
+            Search: null
+        );
 
-    return await GetPropertiesAsync(filter);
-}
+        return await GetPropertiesAsync(filter);
+    }
 }

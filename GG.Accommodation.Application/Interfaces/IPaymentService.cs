@@ -5,6 +5,14 @@ namespace GG.Accommodation.Application.Services;
 public interface IPaymentService
 {
     Task<IEnumerable<PaymentDto>> GetMyPaymentsAsync(Guid currentUserId, string currentUserRole);
+    Task<(IEnumerable<PaymentDto> Items, int TotalCount)> GetAllPaymentsAsync(
+        string? status,
+        int page,
+        int pageSize,
+        string currentUserRole
+    );
+    Task<decimal> GetTotalPaidAsync();
+    Task<Dictionary<string, int>> GetStatusCountsAsync();
 }
 
 // Add this DTO to a new file or existing DTOs

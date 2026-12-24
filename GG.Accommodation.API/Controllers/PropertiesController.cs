@@ -22,7 +22,8 @@ public class PropertiesController : ControllerBase
     public PropertiesController(
         IPropertyService propertyService,
         IImageService imageService,
-        IListingAccessService listingAccessService)
+        IListingAccessService listingAccessService
+    )
     {
         _propertyService = propertyService;
         _imageService = imageService;
@@ -58,16 +59,19 @@ public class PropertiesController : ControllerBase
             var userId = User.GetUserId();
             var hasAccess = await _listingAccessService.CheckAccessAsync(userId, id);
             if (!hasAccess.HasAccess)
-                return Forbid("Access to this listing requires a purchase.");
+                return StatusCode(
+                    StatusCodes.Status403Forbidden,
+                    new { error = "Access to this listing requires a purchase." }
+                );
         }
 
         return Ok(property);
     }
 
     // POST: api/properties/rental
-    // Creates a new rental property. Requires AgentOrAdmin role.
+    // Creates a new rental property. Requires LandlordOrAgentOrAdmin role.
     [HttpPost("rental")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<ActionResult<Guid>> CreateRentalProperty(
         [FromBody] CreateRentalPropertyDto dto
     )
@@ -76,7 +80,11 @@ public class PropertiesController : ControllerBase
         var userRole = User.GetAppRole();
         try
         {
-            var propertyId = await _propertyService.CreateRentalPropertyAsync(dto, userId, userRole);
+            var propertyId = await _propertyService.CreateRentalPropertyAsync(
+                dto,
+                userId,
+                userRole
+            );
             return CreatedAtAction(nameof(GetPropertyById), new { id = propertyId }, propertyId);
         }
         catch (UnauthorizedAccessException)
@@ -86,9 +94,9 @@ public class PropertiesController : ControllerBase
     }
 
     // POST: api/properties/sales
-    // Creates a new sales property. Requires AgentOrAdmin role.
+    // Creates a new sales property. Requires LandLordOrAgentOrAdmin role.
     [HttpPost("sales")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<ActionResult<Guid>> CreateSalesProperty([FromBody] CreateSalesPropertyDto dto)
     {
         var userId = User.GetUserId();
@@ -105,9 +113,9 @@ public class PropertiesController : ControllerBase
     }
 
     // PUT: api/properties/{id}
-    // Updates an existing property. Requires AgentOrAdmin role.
+    // Updates an existing property. Requires LandlordOrAgentOrAdmin role.
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<IActionResult> UpdateProperty(Guid id, [FromBody] CreateRentalPropertyDto dto)
     {
         var userId = User.GetUserId();
@@ -128,9 +136,9 @@ public class PropertiesController : ControllerBase
     }
 
     // DELETE: api/properties/{id}
-    // Soft-deletes a property. Requires AgentOrAdmin role.
+    // Soft-deletes a property. Requires LandLordOrAgentOrAdmin role.
     [HttpDelete("{id:guid}")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<IActionResult> DeleteProperty(Guid id)
     {
         var userId = User.GetUserId();
@@ -151,9 +159,9 @@ public class PropertiesController : ControllerBase
     }
 
     // POST: api/properties/{id}/images
-    // Uploads an image for a property via ImageKit. Requires AgentOrAdmin role.
+    // Uploads an image for a property via ImageKit. Requires LandLordAgentOrAdmin role.
     [HttpPost("{id:guid}/images")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<IActionResult> UploadImage(Guid id, IFormFile file)
     {
         if (file == null || file.Length == 0)
@@ -165,7 +173,11 @@ public class PropertiesController : ControllerBase
         try
         {
             using var stream = file.OpenReadStream();
-            var imageUrl = await _imageService.UploadImageAsync(stream, file.FileName, file.ContentType);
+            var imageUrl = await _imageService.UploadImageAsync(
+                stream,
+                file.FileName,
+                file.ContentType
+            );
 
             // Extract file ID from URL for ImageKit deletion later
             var uri = new Uri(imageUrl);
@@ -188,9 +200,9 @@ public class PropertiesController : ControllerBase
     }
 
     // DELETE: api/properties/{id}/images/{imageId}
-    // Deletes a property image from both ImageKit and the database. Requires AgentOrAdmin role.
+    // Deletes a property image from both ImageKit and the database. Requires LandlordOrAgentOrAdmin role.
     [HttpDelete("{id:guid}/images/{imageId:guid}")]
-    [Authorize(Policy = "AgentOrAdmin")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
     public async Task<IActionResult> DeleteImage(Guid id, Guid imageId)
     {
         var userId = User.GetUserId();
@@ -212,21 +224,21 @@ public class PropertiesController : ControllerBase
     }
 
     // GET: api/properties/my
-// Returns properties owned by current user (landlord/agent)
-[HttpGet("my")]
-[Authorize(Policy = "LandlordOrAgentOrAdmin")]
-public async Task<ActionResult<IEnumerable<PropertyDto>>> GetMyProperties()
-{
-    var userId = User.GetUserId();
-    var userRole = User.GetAppRole();
-    try
+    // Returns properties owned by current user (landlord/agent)
+    [HttpGet("my")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
+    public async Task<ActionResult<IEnumerable<PropertyDto>>> GetMyProperties()
     {
-        var properties = await _propertyService.GetMyPropertiesAsync(userId, userRole);
-        return Ok(properties);
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            var properties = await _propertyService.GetMyPropertiesAsync(userId, userRole);
+            return Ok(properties);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
     }
-    catch (UnauthorizedAccessException)
-    {
-        return Forbid();
-    }
-}
 }
