@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using GG.Accommodation.Application.DTOs;
 using GG.Accommodation.Application.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -48,8 +47,8 @@ public class LeasesController : ControllerBase
     [Authorize(Policy = "LandlordOrAdmin")]
     public async Task<ActionResult<Guid>> CreateLease([FromBody] CreateLeaseDto dto)
     {
-        var userId = GetCurrentUserId();
-        var userRole = GetCurrentUserRole();
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
         try
         {
             var leaseId = await _leaseService.CreateLeaseAsync(dto, userId, userRole);
@@ -65,36 +64,14 @@ public class LeasesController : ControllerBase
         }
     }
 
-    // Helper: extract current user ID from JWT claims
-    private Guid GetCurrentUserId()
-    {
-        var userIdClaim =
-            User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? User.FindFirst("sub")?.Value
-            ?? User.FindFirst("userId")?.Value;
-        return Guid.Parse(userIdClaim);
-    }
-
-    // Helper: extract current user role from JWT claims
-    private string GetCurrentUserRole()
-    {
-        var appRole = User.FindFirst("app_role")?.Value;
-        if (!string.IsNullOrWhiteSpace(appRole))
-            return appRole;
-
-        return User.FindFirst(ClaimTypes.Role)?.Value
-            ?? User.FindFirst("role")?.Value
-            ?? string.Empty;
-    }
-
     // GET: api/leases/my
     // Returns leases for current user (landlord sees their properties' leases, tenant sees their leases)
     [HttpGet("my")]
     [Authorize(Policy = "AuthenticatedUser")]
     public async Task<ActionResult<IEnumerable<LeaseDto>>> GetMyLeases()
     {
-        var userId = GetCurrentUserId();
-        var userRole = GetCurrentUserRole();
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
         try
         {
             var leases = await _leaseService.GetMyLeasesAsync(userId, userRole);
@@ -112,8 +89,8 @@ public class LeasesController : ControllerBase
     [Authorize(Policy = "TenantOrAdmin")]
     public async Task<ActionResult<LeaseDto>> GetMyActiveLease()
     {
-        var userId = GetCurrentUserId();
-        var userRole = GetCurrentUserRole();
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
         try
         {
             var lease = await _leaseService.GetMyActiveLeaseAsync(userId, userRole);

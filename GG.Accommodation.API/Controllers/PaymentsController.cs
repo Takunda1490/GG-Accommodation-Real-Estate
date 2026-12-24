@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using GG.Accommodation.Application.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -23,8 +22,8 @@ public class PaymentsController : ControllerBase
     [Authorize(Policy = "TenantOrAdmin")]
     public async Task<ActionResult<IEnumerable<PaymentDto>>> GetMyPayments()
     {
-        var userId = GetCurrentUserId();
-        var userRole = GetCurrentUserRole();
+                var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
         try
         {
             var payments = await _paymentService.GetMyPaymentsAsync(userId, userRole);
@@ -46,7 +45,7 @@ public class PaymentsController : ControllerBase
         [FromQuery] int pageSize = 20
     )
     {
-        var userRole = GetCurrentUserRole();
+                var userRole = User.GetAppRole();
         try
         {
             var (items, total) = await _paymentService.GetAllPaymentsAsync(
@@ -80,27 +79,5 @@ public class PaymentsController : ControllerBase
         var totalPaid = await _paymentService.GetTotalPaidAsync();
         var counts = await _paymentService.GetStatusCountsAsync();
         return Ok(new { totalPaid, counts });
-    }
-
-    private Guid GetCurrentUserId()
-    {
-        var userIdClaim =
-            User.FindFirst(ClaimTypes.NameIdentifier)?.Value
-            ?? User.FindFirst("sub")?.Value
-            ?? User.FindFirst("userId")?.Value;
-        return Guid.Parse(userIdClaim);
-    }
-
-    private string GetCurrentUserRole()
-    {
-        // Check the "app_role" claim first (populated from app_metadata.app_role by JWT middleware)
-        var appRole = User.FindFirst("app_role")?.Value;
-        if (!string.IsNullOrWhiteSpace(appRole))
-            return appRole;
-
-        // Fall back to standard role claims
-        return User.FindFirst(ClaimTypes.Role)?.Value
-            ?? User.FindFirst("role")?.Value
-            ?? string.Empty;
     }
 }
