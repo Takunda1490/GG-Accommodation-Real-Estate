@@ -1,4 +1,5 @@
 using GG.Accommodation.Domain.Entities;
+using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +29,37 @@ public class UserRepository : IUserRepository
 
     public async Task<IEnumerable<User>> GetAllAsync()
     {
-        return await _context.Users.OrderBy(u => u.Email).ToListAsync();
+        return await _context.Users.AsNoTracking().OrderBy(u => u.Email).ToListAsync();
+    }
+
+    public async Task<(IEnumerable<User> Items, int TotalCount)> GetPagedAsync(
+        string? search,
+        Role? role,
+        int page,
+        int pageSize
+    )
+    {
+        var query = _context.Users.AsNoTracking().AsQueryable();
+
+        if (role.HasValue)
+            query = query.Where(u => u.Role == role.Value);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{search.Trim()}%";
+            query = query.Where(u =>
+                EF.Functions.ILike(u.Email, pattern) || EF.Functions.ILike(u.FullName, pattern)
+            );
+        }
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderBy(u => u.Email)
+            .Skip((Math.Max(page, 1) - 1) * pageSize)
+            .Take(Math.Clamp(pageSize, 1, 100))
+            .ToListAsync();
+
+        return (items, total);
     }
 
     public async Task AddAsync(User user)
