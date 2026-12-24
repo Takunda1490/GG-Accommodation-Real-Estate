@@ -32,8 +32,11 @@ public class PropertiesController : ControllerBase
 
     // GET: api/properties?listingType=Rental&status=Available&landlordId=...
     // Returns all properties matching optional filter criteria.
+    // Anonymous — the browse grid is a public shop window. Detail (GET {id})
+    // stays AuthenticatedUser so the paywall gate and the "sign in to view"
+    // flow both work.
     [HttpGet]
-    [Authorize(Policy = "AuthenticatedUser")]
+    [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<PropertyDto>>> GetProperties(
         [FromQuery] PropertyFilterDto filter
     )

@@ -26,12 +26,6 @@ export default function Browse() {
   }, [filters, session]);
 
   async function fetchProperties() {
-    if (!session?.access_token) {
-      setProperties([]);
-      setLoading(false);
-      return;
-    }
-
     try {
       const params = new URLSearchParams();
       if (filters.listingType) params.set('listingType', filters.listingType);
@@ -40,13 +34,15 @@ export default function Browse() {
       if (filters.minPrice) params.set('minPrice', filters.minPrice);
       if (filters.maxPrice) params.set('maxPrice', filters.maxPrice);
 
-      // Call backend API to get filtered properties
+      // The list endpoint is AllowAnonymous — no auth gate. Still send the
+      // token when present (harmless; future-proofs auth-aware filtering).
+      const headers = {};
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
+
       const baseUrl = import.meta.env.VITE_API_BASE_URL || '';
-      const res = await fetch(`${baseUrl}/api/properties?${params}`, {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
+      const res = await fetch(`${baseUrl}/api/properties?${params}`, { headers });
       if (!res.ok) {
         setProperties([]);
         return;
@@ -142,7 +138,9 @@ export default function Browse() {
       {loading ? (
         <p className="text-center text-muted py-8">Loading properties...</p>
       ) : properties.length === 0 ? (
-        <p className="text-center text-gray-500 py-8">No properties found matching your criteria.</p>
+        <p className="text-center text-gray-500 py-8">
+          No properties found matching your criteria.
+        </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {properties.map((prop) => {
