@@ -9,6 +9,7 @@ public record UserDto(
     string? Phone,
     string? AvatarUrl,
     string Role,
+    bool IsActive,
     DateTime CreatedAt
 );
 
