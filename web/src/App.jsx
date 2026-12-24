@@ -26,6 +26,7 @@ import AgentLeases from './features/agent/AgentLeases';
 import AdminUsers from './features/admin/AdminUsers';
 import AdminAllProperties from './features/admin/AdminAllProperties';
 import AdminAllLeases from './features/admin/AdminAllLeases';
+import AdminPayments from './features/admin/AdminPayments';
 import LandlordCreateProperty from './features/landlord/LandlordCreateProperty';
 import TenantPayments from './features/tenant/TenantPayments';
 import PropertyPurchase from './features/properties/PropertyPurchase';
@@ -46,6 +47,7 @@ function App() {
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/properties" element={<AdminAllProperties />} />
             <Route path="/admin/leases" element={<AdminAllLeases />} />
+            <Route path="/admin/payments" element={<AdminPayments />} />
           </Route>
         </Route>
 
