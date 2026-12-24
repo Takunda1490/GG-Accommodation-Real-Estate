@@ -12,5 +12,7 @@ public record PaymentDto(
     string Status,
     string Period,
     string? TransactionId = null,
-    string? PaymentMethod = null
+    string? PaymentMethod = null,
+    DateTime CreatedAt = default,
+    Guid? PropertyId = null
 );

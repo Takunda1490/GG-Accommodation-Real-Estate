@@ -19,6 +19,7 @@ const STATUS_TONE = {
   Overdue: 'red',
   Failed: 'red',
   Refunded: 'gray',
+  Terminated: 'red',
 };
 
 export default function StatusBadge({ status, tone }) {

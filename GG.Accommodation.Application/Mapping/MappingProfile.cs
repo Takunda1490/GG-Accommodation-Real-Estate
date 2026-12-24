@@ -29,13 +29,17 @@ public class MappingProfile : Profile
             .ForMember(d => d.MonthlyRent, o => o.MapFrom(s => s.MonthlyRent))
             .ForMember(d => d.SecurityDeposit, o => o.MapFrom(s => s.SecurityDeposit));
 
-// Map Payment -> PaymentDto
-            CreateMap<Payment, PaymentDto>()
-    .ForMember(d => d.Amount, o => o.MapFrom(s => s.Amount.Amount))
-    .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString()));
+        // Map Payment -> PaymentDto
+        CreateMap<Payment, PaymentDto>()
+            .ForMember(d => d.Amount, o => o.MapFrom(s => s.Amount.Amount))
+            .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString()))
+            .ForMember(d => d.CreatedAt, o => o.MapFrom(s => s.CreatedAt))
+            .ForMember(
+                d => d.PropertyId,
+                o => o.MapFrom(s => s.Lease != null ? (Guid?)s.Lease.PropertyId : null)
+            );
 
         // Map User -> UserDto
-        CreateMap<User, UserDto>()
-            .ForMember(d => d.Role, o => o.MapFrom(s => s.Role.ToString()));
+        CreateMap<User, UserDto>().ForMember(d => d.Role, o => o.MapFrom(s => s.Role.ToString()));
     }
 }

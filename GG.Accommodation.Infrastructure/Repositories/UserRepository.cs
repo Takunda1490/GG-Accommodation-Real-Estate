@@ -34,12 +34,13 @@ public class UserRepository : IUserRepository
     public async Task AddAsync(User user)
     {
         await _context.Users.AddAsync(user);
+        await _context.SaveChangesAsync();
     }
 
     public async Task UpdateAsync(User user)
     {
         _context.Users.Update(user);
-        await Task.CompletedTask;
+        await _context.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(Guid id)
@@ -48,7 +49,7 @@ public class UserRepository : IUserRepository
         if (user != null)
         {
             _context.Users.Remove(user);
-            await Task.CompletedTask;
+            await _context.SaveChangesAsync();
         }
     }
 }
