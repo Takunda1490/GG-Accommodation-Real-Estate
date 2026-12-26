@@ -1,4 +1,5 @@
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Domain.Enums;
 
 namespace GG.Accommodation.Application.Services;
 
@@ -14,4 +15,19 @@ public interface IPropertyService
     Task DeletePropertyAsync(Guid id, Guid currentUserId, string currentUserRole);
     Task AddImageAsync(Guid propertyId, string imageUrl, string imageKitFileId, Guid currentUserId, string currentUserRole);
     Task RemoveImageAsync(Guid propertyId, Guid imageId, Guid currentUserId, string currentUserRole);
+
+    // Paged, filtered listing for the public Browse page (and any other
+    // consumer that wants a PagedResult envelope). Returns Items (page) and
+    // TotalCount (pre-paging) so the caller can render a pager.
+    Task<(IEnumerable<PropertyDto> Items, int TotalCount)> GetPropertiesPagedAsync(
+        ListingType? listingType,
+        string? status,
+        Guid? landlordId,
+        Guid? agentId,
+        decimal? minPrice,
+        decimal? maxPrice,
+        string? location,
+        string? search,
+        int page,
+        int pageSize);
 }
