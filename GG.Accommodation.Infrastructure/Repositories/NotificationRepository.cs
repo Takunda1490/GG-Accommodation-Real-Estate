@@ -47,6 +47,11 @@ public class NotificationRepository : INotificationRepository
             .CountAsync();
     }
 
+        public async Task<int> CountByUserAsync(Guid userId)
+    {
+        return await _context.Notifications.CountAsync(n => n.UserId == userId);
+    }
+
     public async Task AddAsync(Notification notification)
     {
         await _context.Notifications.AddAsync(notification);

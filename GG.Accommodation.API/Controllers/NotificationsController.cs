@@ -53,6 +53,25 @@ public class NotificationsController : ControllerBase
         return Ok(notifications);
     }
 
+    // GET: api/notifications/paged?page=1&pageSize=20
+    // Paged notification history with TotalCount — for NotificationCenter's
+    // "Load more" button to know when there's more without a probe request.
+    // Same shape as the other /paged endpoints (properties, leases, users).
+    [HttpGet("paged")]
+    public async Task<ActionResult<PagedResult<NotificationDto>>> GetHistoryPaged(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20
+    )
+    {
+        var userId = User.GetUserId();
+        var (items, total) = await _notificationService.GetHistoryPagedAsync(
+            userId,
+            page,
+            pageSize
+        );
+        return Ok(new PagedResult<NotificationDto>(items, total, page, pageSize));
+    }
+
     // PATCH: api/notifications/{id}/read
     // Marks a specific notification as read for the current user.
     [HttpPatch("{id:guid}/read")]
