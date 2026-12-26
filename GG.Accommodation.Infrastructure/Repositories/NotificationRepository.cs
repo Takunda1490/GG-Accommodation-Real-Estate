@@ -53,6 +53,12 @@ public class NotificationRepository : INotificationRepository
         await _context.SaveChangesAsync();
     }
 
+        public async Task AddManyAsync(IEnumerable<Notification> notifications)
+    {
+        await _context.Notifications.AddRangeAsync(notifications);
+        await _context.SaveChangesAsync();
+    }
+
     public async Task UpdateAsync(Notification notification)
     {
         _context.Notifications.Update(notification);

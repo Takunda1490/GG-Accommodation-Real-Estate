@@ -12,4 +12,8 @@ public interface INotificationRepository
     Task<int> GetUnreadCountAsync(Guid userId);
     Task AddAsync(Notification notification);
     Task UpdateAsync(Notification notification);
+        // Bulk insert in one SaveChangesAsync — used by the broadcast
+    // endpoint (admin sends to N users). A loop of AddAsync would fire
+    // N SaveChanges; AddRangeAsync batches them.
+    Task AddManyAsync(IEnumerable<Notification> notifications);
 }

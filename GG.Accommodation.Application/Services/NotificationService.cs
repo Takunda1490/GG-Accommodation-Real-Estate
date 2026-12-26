@@ -11,11 +11,17 @@ namespace GG.Accommodation.Application.Services;
 public class NotificationService : GG.Accommodation.Application.Interfaces.INotificationService
 {
     private readonly INotificationRepository _notificationRepository;
+    private readonly IUserRepository _userRepository;
     private readonly IMapper _mapper;
 
-    public NotificationService(INotificationRepository notificationRepository, IMapper mapper)
+    public NotificationService(
+        INotificationRepository notificationRepository,
+        IUserRepository userRepository,
+        IMapper mapper
+    )
     {
         _notificationRepository = notificationRepository;
+        _userRepository = userRepository;
         _mapper = mapper;
     }
 
@@ -26,14 +32,22 @@ public class NotificationService : GG.Accommodation.Application.Interfaces.INoti
         string message,
         string type,
         Guid? relatedEntityId = null,
-        string? relatedEntityType = null)
+        string? relatedEntityType = null
+    )
     {
         if (!Enum.TryParse<NotificationType>(type, true, out var notificationType))
         {
             notificationType = NotificationType.General;
         }
 
-        var notification = new Notification(userId, notificationType, title, message, relatedEntityId, relatedEntityType);
+        var notification = new Notification(
+            userId,
+            notificationType,
+            title,
+            message,
+            relatedEntityId,
+            relatedEntityType
+        );
         await _notificationRepository.AddAsync(notification);
         return _mapper.Map<NotificationDto>(notification);
     }
@@ -52,7 +66,11 @@ public class NotificationService : GG.Accommodation.Application.Interfaces.INoti
     }
 
     // Returns a paginated history of all notifications for a user
-    public async Task<IEnumerable<NotificationDto>> GetHistoryAsync(Guid userId, int page = 1, int pageSize = 20)
+    public async Task<IEnumerable<NotificationDto>> GetHistoryAsync(
+        Guid userId,
+        int page = 1,
+        int pageSize = 20
+    )
     {
         var notifications = await _notificationRepository.GetByUserAsync(userId, page, pageSize);
         return _mapper.Map<IEnumerable<NotificationDto>>(notifications);
@@ -82,5 +100,52 @@ public class NotificationService : GG.Accommodation.Application.Interfaces.INoti
             count++;
         }
         return count;
+    }
+
+    public async Task<int> BroadcastAsync(
+        Guid senderId,
+        string title,
+        string message,
+        string? type,
+        string? roleFilter
+    )
+    {
+        if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(message))
+            throw new ArgumentException("Title and Message are required.");
+
+        if (title.Length > 200)
+            throw new ArgumentException("Title must be 200 characters or fewer.");
+        if (message.Length > 2000)
+            throw new ArgumentException("Message must be 2000 characters or fewer.");
+
+        if (!Enum.TryParse<NotificationType>(type ?? "General", true, out var notificationType))
+            notificationType = NotificationType.General;
+
+        IEnumerable<User> targets = await _userRepository.GetAllAsync();
+
+        if (
+            !string.IsNullOrWhiteSpace(roleFilter)
+            && Enum.TryParse<Role>(roleFilter, true, out var roleEnum)
+            && Enum.IsDefined(roleEnum)
+        )
+        {
+            targets = targets.Where(u => u.Role == roleEnum);
+        }
+        else if (!string.IsNullOrWhiteSpace(roleFilter))
+        {
+            // Role string was provided but invalid — treat as "no targets"
+            // rather than broadcasting to everyone by mistake.
+            return 0;
+        }
+
+        var notifications = targets
+            .Select(u => new Notification(u.Id, notificationType, title, message))
+            .ToList();
+
+        if (notifications.Count == 0)
+            return 0;
+
+        await _notificationRepository.AddManyAsync(notifications);
+        return notifications.Count;
     }
 }

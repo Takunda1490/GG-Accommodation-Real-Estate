@@ -53,6 +53,30 @@ public class NotificationsController : ControllerBase
         return Ok(notifications);
     }
 
+        // POST: api/notifications/broadcast
+    // Admin sends a notification to all users (Role = null) or all users
+    // with a given role. Returns { sent: N }.
+    [HttpPost("broadcast")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<ActionResult<int>> Broadcast([FromBody] BroadcastNotificationRequest request)
+    {
+        try
+        {
+            var count = await _notificationService.BroadcastAsync(
+                User.GetUserId(),
+                request.Title,
+                request.Message,
+                request.Type,
+                request.Role
+            );
+            return Ok(new { sent = count });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
     // PATCH: api/notifications/{id}/read
     // Marks a specific notification as read for the current user.
     [HttpPatch("{id:guid}/read")]
