@@ -59,22 +59,22 @@ export default function LeaseDetail() {
         {/* Left column: property reference */}
         <div>
           <div className="w-full h-64 bg-gray-100 rounded-lg overflow-hidden relative mb-4">
-            <img
-              src={heroImg}
-              alt="Lease property"
-              className="w-full h-full object-cover"
-            />
+            <img src={heroImg} alt="Lease property" className="w-full h-full object-cover" />
           </div>
-          <Link to={`/properties/${lease.propertyId}`} className="block text-accent text-sm font-medium hover:underline">
+          <p className="text-dark font-medium mb-1">
+            {lease.propertyTitle ?? `Property ${lease.propertyId?.slice(0, 8)}`}
+          </p>
+          <Link
+            to={`/properties/${lease.propertyId}`}
+            className="block text-accent text-sm font-medium hover:underline"
+          >
             View Property Details →
           </Link>
         </div>
 
         {/* Right column: lease details */}
         <div>
-          <h1 className="text-3xl md:text-4xl font-bold text-dark mb-4">
-            Lease Agreement
-          </h1>
+          <h1 className="text-3xl md:text-4xl font-bold text-dark mb-4">Lease Agreement</h1>
           <p className="text-gray-600 mb-6 leading-relaxed">
             Lease details for the property listed above.
           </p>
@@ -90,11 +90,15 @@ export default function LeaseDetail() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             <div className="bg-white p-4 rounded-lg text-center border border-gray-200">
               <div className="text-xs text-gray-500">Monthly Rent</div>
-              <div className="font-bold text-dark">${lease.monthlyRent?.amount?.toLocaleString() || '—'}</div>
+              <div className="font-bold text-dark">
+                ${lease.monthlyRent?.amount?.toLocaleString() || '—'}
+              </div>
             </div>
             <div className="bg-white p-4 rounded-lg text-center border border-gray-200">
               <div className="text-xs text-gray-500">Security Deposit</div>
-              <div className="font-bold text-dark">${lease.securityDeposit?.amount?.toLocaleString() || '—'}</div>
+              <div className="font-bold text-dark">
+                ${lease.securityDeposit?.amount?.toLocaleString() || '—'}
+              </div>
             </div>
             <div className="bg-white p-4 rounded-lg text-center border border-gray-200">
               <div className="text-xs text-gray-500">Currency</div>
@@ -106,16 +110,17 @@ export default function LeaseDetail() {
           <div className="bg-white p-4 rounded-lg border border-gray-200 mb-6">
             <div className="text-xs text-gray-500 mb-2">Lease Term</div>
             <p className="text-dark mb-0">
-              {new Date(lease.startDate).toLocaleDateString()} — {new Date(lease.endDate).toLocaleDateString()}
+              {new Date(lease.startDate).toLocaleDateString()} —{' '}
+              {new Date(lease.endDate).toLocaleDateString()}
             </p>
           </div>
 
           {/* Parties */}
           <div className="bg-white p-4 rounded-lg border border-gray-200 mb-6">
             <div className="text-xs text-gray-500 mb-2">Parties</div>
-            <p className="text-dark mb-1">Tenant ID: {lease.tenantId}</p>
-            <p className="text-dark mb-1">Landlord ID: {lease.landlordId}</p>
-            <p className="text-dark mb-0">Agent ID: {lease.agentId}</p>
+            <p className="text-dark mb-1">Tenant: {lease.tenantName ?? lease.tenantId}</p>
+            <p className="text-dark mb-1">Landlord: {lease.landlordName ?? lease.landlordId}</p>
+            <p className="text-dark mb-0">Agent: {lease.agentName ?? lease.agentId ?? '—'}</p>
           </div>
         </div>
       </div>
