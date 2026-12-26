@@ -32,6 +32,7 @@ import PropertyPurchase from './features/properties/PropertyPurchase';
 import AdminLayout from './features/admin/AdminLayout';
 import AgentLayout from './features/agent/AgentLayout';
 import LandlordLayout from './features/landlord/LandlordLayout';
+import AdminBroadcast from './features/admin/AdminBroadcast';
 
 // --- Root application component ---
 // Defines the overall page shell (Header + main + Footer) and all application routes.
@@ -46,6 +47,8 @@ function App() {
             <Route path="/admin/users" element={<AdminUsers />} />
             <Route path="/admin/properties" element={<AdminAllProperties />} />
             <Route path="/admin/leases" element={<AdminAllLeases />} />
+            <Route path="/admin/payments" element={<AdminPayments />} />
+            <Route path="/admin/broadcast" element={<AdminBroadcast />} />
           </Route>
         </Route>
 

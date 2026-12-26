@@ -11,6 +11,8 @@ const NAV = [
   { to: '/admin/users', label: 'Users', icon: '♟' },
   { to: '/admin/properties', label: 'Properties', icon: '🏠' },
   { to: '/admin/leases', label: 'Leases', icon: '📄' },
+  { to: '/admin/payments', label: 'Payments', icon: '💵' },
+  { to: '/admin/broadcast', label: 'Broadcast', icon: '📢' },
 ];
 
 export default function AdminLayout() {
