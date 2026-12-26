@@ -1,70 +1,85 @@
-import { useAuth } from '../../features/auth/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import { supabase } from '../../shared/lib/supabase';
+import { apiFetch } from '../../shared/lib/api';
+import { useToast } from '../../shared/context/ToastContext';
+import { useAuth } from '../../features/auth/AuthContext';
 
 export default function LandlordCreateProperty() {
-  const { signOut } = useAuth();
+  const { user } = useAuth();
+  const { success, error: toastError } = useToast();
   const navigate = useNavigate();
+
   const [listingType, setListingType] = useState('Rental');
   const [form, setForm] = useState({
     title: '',
     description: '',
-    address: { street: '', city: '', state: '', zipCode: '' },
-    price: '',
+    street: '',
+    city: '',
+    state: '',
+    zipCode: '',
     bedrooms: '',
     bathrooms: '',
     squareFeet: '',
-    propertyType: '',
-    isAvailable: true,
+    monthlyRent: '',
+    securityDeposit: '',
+    listPrice: '',
+    isPaywalled: false,
+    accessFee: '',
   });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleNestedChange = (section, key, value) => {
+    const { name, value, type, checked } = e.target;
     setForm((prev) => ({
       ...prev,
-      [section]: { ...prev[section], [key]: value },
+      [name]: type === 'checkbox' ? checked : value,
     }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!user?.id) {
+      toastError('You must be signed in');
+      return;
+    }
     setLoading(true);
-    setError(null);
     try {
-      const token = (await supabase.auth.getSession()).data.session?.access_token;
-      const endpoint =
-        listingType === 'Rental' ? '/api/properties/rental' : '/api/properties/sales';
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
+      const isRental = listingType === 'Rental';
+      const endpoint = isRental ? '/api/properties/rental' : '/api/properties/sales';
+      const priceAmount = isRental ? Number(form.monthlyRent) || 0 : Number(form.listPrice) || 0;
+
+      const payload = {
+        title: form.title,
+        description: form.description || null,
+        address: {
+          street: form.street,
+          city: form.city,
+          state: form.state,
+          zipCode: form.zipCode,
         },
-        body: JSON.stringify({
-          ...form,
-          listingType,
-          price: Number(form.price) || 0,
-          bedrooms: Number(form.bedrooms) || 0,
-          bathrooms: Number(form.bathrooms) || 0,
-          squareFeet: Number(form.squareFeet) || 0,
-        }),
-      });
-      if (res.ok) {
-        navigate('/landlord/dashboard');
-      } else {
-        const errData = await res.json().catch(() => ({}));
-        setError(errData.message || 'Failed to create property');
-      }
+        price: { amount: priceAmount, currency: 'USD' },
+        landlordId: user.id,
+        agentId: null,
+        bedrooms: form.bedrooms ? Number(form.bedrooms) : null,
+        bathrooms: form.bathrooms ? Number(form.bathrooms) : null,
+        squareFeet: form.squareFeet ? Number(form.squareFeet) : null,
+        isPaywalled: form.isPaywalled,
+        accessFee: form.isPaywalled ? Number(form.accessFee) || 0 : 0,
+        ...(isRental
+          ? {
+              monthlyRent: Number(form.monthlyRent) || 0,
+              securityDeposit: Number(form.securityDeposit) || 0,
+            }
+          : {
+              listPrice: Number(form.listPrice) || 0,
+            }),
+      };
+
+      await apiFetch(endpoint, { method: 'POST', body: payload });
+      success('Property created');
+      navigate('/landlord/dashboard');
     } catch (err) {
-      setError(err.message);
-      console.error(err);
+      toastError(err.message || 'Failed to create property');
     } finally {
       setLoading(false);
     }
@@ -74,9 +89,7 @@ export default function LandlordCreateProperty() {
     <div className="max-w-2xl mx-auto px-4 py-8">
       <div className="flex justify-between items-center mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-dark">
-            Create {listingType} Property
-          </h1>
+          <h1 className="text-3xl font-bold text-dark">Create {listingType} Property</h1>
           <p className="text-gray-500 mt-1">List a new property</p>
         </div>
         <Link
@@ -87,184 +100,170 @@ export default function LandlordCreateProperty() {
         </Link>
       </div>
 
-      {error && (
-        <div className="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg">
-          {error}
-        </div>
-      )}
-
-      <form onSubmit={handleSubmit} className="bg-white p-8 rounded-xl shadow border border-gray-200 space-y-6">
+      <form
+        onSubmit={handleSubmit}
+        className="bg-white p-8 rounded-xl shadow border border-gray-200 space-y-6"
+      >
         <div className="grid gap-4 md:grid-cols-2">
-          <label className="block text-sm font-medium text-gray-700">
-            Listing Type
-          </label>
+          <label className="block text-sm font-medium text-gray-700">Listing Type</label>
           <select
-            name="listingType"
             value={listingType}
             onChange={(e) => setListingType(e.target.value)}
             className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
           >
             <option value="Rental">Rental</option>
-            <option value="Sales">Sales</option>
+            <option value="Sale">Sale</option>
           </select>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Title</label>
-            <input
-              name="title"
-              value={form.title}
-              onChange={handleChange}
-              placeholder="e.g. Modern 2BR Apartment"
-              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Price</label>
-            <input
-              name="price"
-              type="number"
-              value={form.price}
-              onChange={handleChange}
-              placeholder="0"
-              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
-              required
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Property Type
-            </label>
-            <input
-              name="propertyType"
-              value={form.propertyType}
-              onChange={handleChange}
-              placeholder="e.g. Apartment, House, Condo"
-              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
-              required
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Bedrooms
-            </label>
-            <input
-              name="bedrooms"
-              type="number"
-              value={form.bedrooms}
-              onChange={handleChange}
-              placeholder="0"
-              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Bathrooms
-            </label>
-            <input
-              name="bathrooms"
-              type="number"
-              value={form.bathrooms}
-              onChange={handleChange}
-              placeholder="0"
-              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Square Feet
-            </label>
-            <input
-              name="squareFeet"
-              type="number"
-              value={form.squareFeet}
-              onChange={handleChange}
-              placeholder="0"
-              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">
-              Street
-            </label>
-            <input
-              name="street"
-              onChange={(e) =>
-                handleNestedChange('address', 'street', e.target.value)
-              }
-              placeholder="123 Main St"
-              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">City</label>
-            <input
-              name="city"
-              onChange={(e) => handleNestedChange('address', 'city', e.target.value)}
-              placeholder="Seattle"
-              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="block text-sm font-medium text-gray-700">State</label>
-            <input
-              name="state"
-              onChange={(e) => handleNestedChange('address', 'state', e.target.value)}
-              placeholder="WA"
-              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700">Zip Code</label>
-            <input
-              name="zipCode"
-              onChange={(e) =>
-                handleNestedChange('address', 'zipCode', e.target.value)
-              }
-              placeholder="98101"
-              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
-            />
-          </div>
-        </div>
-
         <div>
-          <label className="block text-sm font-medium text-gray-700">
-            Description
-          </label>
-          <textarea
-            name="description"
-            value={form.description}
+          <label className="block text-sm font-medium text-gray-700">Title</label>
+          <input
+            name="title"
+            value={form.title}
             onChange={handleChange}
-            rows={4}
-            placeholder="Describe the property..."
+            placeholder="e.g. Modern 2BR Apartment"
+            required
             className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
           />
         </div>
 
-        <div className="flex items-center gap-2">
-          <input
-            type="checkbox"
-            checked={form.isAvailable}
-            onChange={(e) =>
-              setForm((prev) => ({ ...prev, isAvailable: e.target.checked }))
-            }
-            className="rounded text-accent focus:ring-accent"
+        <div>
+          <label className="block text-sm font-medium text-gray-700">Description</label>
+          <textarea
+            name="description"
+            value={form.description}
+            onChange={handleChange}
+            rows={3}
+            className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
           />
-          <label className="text-sm text-gray-700">Available for listing</label>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <input
+            name="street"
+            value={form.street}
+            onChange={handleChange}
+            placeholder="Street"
+            className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+          />
+          <input
+            name="city"
+            value={form.city}
+            onChange={handleChange}
+            placeholder="City"
+            className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+          />
+          <input
+            name="state"
+            value={form.state}
+            onChange={handleChange}
+            placeholder="State"
+            className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+          />
+          <input
+            name="zipCode"
+            value={form.zipCode}
+            onChange={handleChange}
+            placeholder="Zip Code"
+            className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+          />
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <input
+            name="bedrooms"
+            type="number"
+            value={form.bedrooms}
+            onChange={handleChange}
+            placeholder="Bedrooms"
+            className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+          />
+          <input
+            name="bathrooms"
+            type="number"
+            value={form.bathrooms}
+            onChange={handleChange}
+            placeholder="Bathrooms"
+            className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+          />
+          <input
+            name="squareFeet"
+            type="number"
+            value={form.squareFeet}
+            onChange={handleChange}
+            placeholder="Square Feet"
+            className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+          />
+        </div>
+
+        {listingType === 'Rental' ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <label className="block text-sm font-medium text-gray-700">Monthly Rent (USD)</label>
+              <input
+                name="monthlyRent"
+                type="number"
+                value={form.monthlyRent}
+                onChange={handleChange}
+                required
+                className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700">
+                Security Deposit (USD)
+              </label>
+              <input
+                name="securityDeposit"
+                type="number"
+                value={form.securityDeposit}
+                onChange={handleChange}
+                required
+                className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+              />
+            </div>
+          </div>
+        ) : (
+          <div>
+            <label className="block text-sm font-medium text-gray-700">List Price (USD)</label>
+            <input
+              name="listPrice"
+              type="number"
+              value={form.listPrice}
+              onChange={handleChange}
+              required
+              className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+            />
+          </div>
+        )}
+
+        <div className="border-t border-gray-200 pt-4">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              name="isPaywalled"
+              checked={form.isPaywalled}
+              onChange={handleChange}
+              className="rounded text-accent focus:ring-accent"
+            />
+            <span className="text-sm font-medium text-gray-700">
+              Paywalled — require payment to view details
+            </span>
+          </label>
+          {form.isPaywalled && (
+            <div className="mt-3">
+              <label className="block text-sm font-medium text-gray-700">Access Fee (USD)</label>
+              <input
+                name="accessFee"
+                type="number"
+                value={form.accessFee}
+                onChange={handleChange}
+                required
+                className="mt-1 block w-full px-3 py-2 bg-gray-50 border border-gray-300 rounded-md focus:ring-2 focus:ring-accent outline-none"
+              />
+            </div>
+          )}
         </div>
 
         <div className="flex gap-3 pt-4">
