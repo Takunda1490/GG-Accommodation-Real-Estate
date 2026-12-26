@@ -272,6 +272,26 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapControllers();
-app.MapGet("/api/health", () => Results.Ok(new { status = "Healthy" }));
+
+// Health check — verifies the database is reachable, not just that the
+// process is alive. 200 when the DB responds to CanConnectAsync; 503
+// otherwise. Logs the failure server-side (doesn't leak the exception
+// message to the response body).
+app.MapGet(
+    "/api/health",
+    async (AppDbContext db, ILogger<Program> logger) =>
+    {
+        try
+        {
+            if (await db.Database.CanConnectAsync())
+                return Results.Ok(new { status = "Healthy" });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Health check: DB unreachable");
+        }
+        return Results.Json(new { status = "Unhealthy" }, statusCode: 503);
+    }
+);
 
 app.Run();
