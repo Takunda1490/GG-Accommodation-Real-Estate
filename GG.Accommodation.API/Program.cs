@@ -78,6 +78,8 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IListingAccessRepository, ListingAccessRepository>();
 builder.Services.AddScoped<IListingAccessService, ListingAccessService>();
 
+builder.Services.AddScoped<IAdminStatsService, AdminStatsService>();
+
 // Register HttpClient for Paynow service
 builder.Services.AddHttpClient<IPaynowService, PaynowService>();
 

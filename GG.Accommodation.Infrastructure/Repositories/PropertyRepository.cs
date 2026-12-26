@@ -94,6 +94,25 @@ public class PropertyRepository : IPropertyRepository
         return (items, total);
     }
 
+        public async Task<int> CountAsync()
+    {
+        return await _context.Properties.CountAsync();
+    }
+
+    public async Task<IEnumerable<Property>> GetRecentAsync(int take = 5)
+    {
+        return await _context
+            .Properties.AsNoTracking()
+            .Include(p =>
+                p.Images.OrderByDescending(i => i.IsPrimary)
+                    .ThenBy(i => i.SortOrder)
+                    .Take(1)
+            )
+            .OrderByDescending(p => p.CreatedAt)
+            .Take(Math.Clamp(take, 1, 20))
+            .ToListAsync();
+    }
+
     public async Task<IEnumerable<Property>> GetByListingTypeAsync(ListingType listingType)
     {
         return await _context

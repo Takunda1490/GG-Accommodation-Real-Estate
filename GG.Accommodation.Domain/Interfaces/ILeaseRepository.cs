@@ -14,4 +14,9 @@ public interface ILeaseRepository
     Task AddAsync(Lease lease);
     Task UpdateAsync(Lease lease);
     Task DeleteAsync(Guid id);
+        // Count of leases currently active — admin dashboard.
+    Task<int> CountActiveAsync();
+
+    // Newest active leases for the dashboard "Active Leases" list.
+    Task<IEnumerable<Lease>> GetRecentActiveAsync(int take = 5);
 }
