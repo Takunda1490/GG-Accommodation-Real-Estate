@@ -11,6 +11,15 @@ public interface ILeaseRepository
     Task<IEnumerable<Lease>> GetByTenantAsync(Guid tenantId);
     Task<IEnumerable<Lease>> GetByLandlordAsync(Guid landlordId);
     Task<IEnumerable<Lease>> GetByPropertyAsync(Guid propertyId);
+    Task<(IEnumerable<Lease> Items, int TotalCount)> GetFilteredAsync(
+        string? status = null,
+        Guid? tenantId = null,
+        Guid? landlordId = null,
+        Guid? agentId = null,
+        string? search = null,
+        int page = 1,
+        int pageSize = 20
+    );
     Task AddAsync(Lease lease);
     Task UpdateAsync(Lease lease);
     Task DeleteAsync(Guid id);

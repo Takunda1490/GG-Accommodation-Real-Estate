@@ -72,4 +72,51 @@ public class LeaseRepository : ILeaseRepository
             await _context.SaveChangesAsync();
         }
     }
+
+        public async Task<(IEnumerable<Lease> Items, int TotalCount)> GetFilteredAsync(
+        string? status = null,
+        Guid? tenantId = null,
+        Guid? landlordId = null,
+        Guid? agentId = null,
+        string? search = null,
+        int page = 1,
+        int pageSize = 20
+    )
+    {
+        var query = WithNavs();
+
+        if (!string.IsNullOrWhiteSpace(status))
+            query = query.Where(l => l.Status == status);
+
+        if (tenantId.HasValue)
+            query = query.Where(l => l.TenantId == tenantId.Value);
+
+        if (landlordId.HasValue)
+            query = query.Where(l => l.LandlordId == landlordId.Value);
+
+        if (agentId.HasValue)
+            query = query.Where(l => l.AgentId == agentId.Value);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{search.Trim()}%";
+            query = query.Where(l =>
+                (l.Tenant != null
+                    && (EF.Functions.ILike(l.Tenant.FullName, pattern)
+                        || EF.Functions.ILike(l.Tenant.Email, pattern)))
+                || (l.Property != null && EF.Functions.ILike(l.Property.Title, pattern))
+                || (l.Landlord != null && EF.Functions.ILike(l.Landlord.FullName, pattern))
+                || (l.Agent != null && EF.Functions.ILike(l.Agent.FullName, pattern))
+            );
+        }
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(l => l.CreatedAt)
+            .Skip((Math.Max(page, 1) - 1) * pageSize)
+            .Take(Math.Clamp(pageSize, 1, 100))
+            .ToListAsync();
+
+        return (items, total);
+    }
 }

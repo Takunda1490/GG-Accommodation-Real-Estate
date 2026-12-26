@@ -105,6 +105,22 @@ public class LeaseService : ILeaseService
         };
     }
 
+        public async Task<(IEnumerable<LeaseDto> Items, int TotalCount)> GetLeasesPagedAsync(
+        string? status,
+        string? search,
+        int page,
+        int pageSize
+    )
+    {
+        var (items, total) = await _leaseRepository.GetFilteredAsync(
+            status: status,
+            search: search,
+            page: page,
+            pageSize: pageSize
+        );
+        return (items.Select(_mapper.Map<LeaseDto>), total);
+    }
+
     public async Task<LeaseDto?> GetMyActiveLeaseAsync(Guid currentUserId, string currentUserRole)
     {
         var myLeases = await GetMyLeasesAsync(currentUserId, currentUserRole);
