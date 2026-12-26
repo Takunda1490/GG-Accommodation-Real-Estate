@@ -103,4 +103,35 @@ public class LeasesController : ControllerBase
             return Forbid();
         }
     }
+
+        // PATCH: api/leases/{id}/status
+    // Admin changes a lease's status. Valid: Active, Expired, Terminated.
+    [HttpPatch("{id:guid}/status")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> ChangeLeaseStatus(
+        Guid id,
+        [FromBody] SetLeaseStatusRequest request
+    )
+    {
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            var success = await _leaseService.ChangeLeaseStatusAsync(
+                id,
+                request.Status,
+                userId,
+                userRole
+            );
+            return success ? NoContent() : NotFound($"Lease with ID {id} not found.");
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
 }

@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiFetch } from '../../shared/lib/api';
 import { useToast } from '../../shared/context/ToastContext';
 import PageHeader from './PageHeader';
 import DataTable from './DataTable';
-import StatusBadge from './StatusBadge';
 import ConfirmDialog from './ConfirmDialog';
+
+const STATUSES = ['Active', 'Expired', 'Terminated'];
 
 export default function AdminAllLeases() {
   const { success, error: toastError } = useToast();
@@ -13,59 +14,61 @@ export default function AdminAllLeases() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [pendingStatus, setPendingStatus] = useState(null); // { id, newStatus, label }
   const [statusFilter, setStatusFilter] = useState('All');
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const data = await apiFetch('/api/leases');
-        setLeases(Array.isArray(data) ? data : []);
-      } catch (err) {
-        setError(err.message || 'Failed to load leases');
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
+  const fetchLeases = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await apiFetch('/api/leases');
+      setLeases(Array.isArray(data) ? data : []);
+      setError(null);
+    } catch (err) {
+      setError(err.message || 'Failed to load leases');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    fetchLeases();
+  }, [fetchLeases]);
+
   const applyDelete = async (id) => {
+    setPendingDelete(null);
     try {
       await apiFetch(`/api/leases/${id}`, { method: 'DELETE' });
-      setLeases((prev) => prev.filter((l) => l.id !== id));
       success('Lease deleted');
+      setLeases((prev) => prev.filter((l) => l.id !== id));
     } catch (err) {
       toastError(err.message || 'Failed to delete lease');
-    } finally {
-      setPendingDelete(null);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="max-w-7xl mx-auto">
-        <PageHeader title="All Leases" />
-        <DataTable loading columns={[]} data={[]} />
-      </div>
-    );
-  }
+  const applyStatus = async (id, newStatus) => {
+    setPendingStatus(null);
+    try {
+      await apiFetch(`/api/leases/${id}/status`, {
+        method: 'PATCH',
+        body: { status: newStatus },
+      });
+      success(`Lease marked ${newStatus}`);
+      await fetchLeases();
+    } catch (err) {
+      toastError(err.message || 'Failed to change status');
+    }
+  };
 
-  if (error) {
-    return (
-      <div className="max-w-7xl mx-auto">
-        <PageHeader title="All Leases" />
-        <div className="bg-white rounded-xl shadow border border-gray-200 p-8 text-center text-red-600">
-          <p>{error}</p>
-          <button onClick={() => window.location.reload()} className="mt-4 text-accent underline">
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const statuses = ['All', 'Active', 'Expired', 'Terminated'];
-  const data = statusFilter === 'All' ? leases : leases.filter((l) => l.status === statusFilter);
+  const handleStatusChange = (l, newStatus) => {
+    if (newStatus === l.status) return;
+    setPendingStatus({
+      id: l.id,
+      newStatus,
+      label: `${l.tenantName ?? l.tenantId?.slice(0, 8)} @ ${
+        l.propertyTitle ?? l.propertyId?.slice(0, 8)
+      }`,
+    });
+  };
 
   const columns = [
     {
@@ -73,29 +76,46 @@ export default function AdminAllLeases() {
       header: 'Tenant',
       sortable: true,
       sortValue: (l) => l.tenantName ?? l.tenantId ?? '',
-      render: (l) => <span className="font-medium text-dark">{l.tenantName ?? l.tenantId}</span>,
+      render: (l) => (
+        <span className="font-medium text-dark">{l.tenantName ?? l.tenantId?.slice(0, 8)}</span>
+      ),
     },
     {
       key: 'propertyTitle',
       header: 'Property',
       sortable: true,
       sortValue: (l) => l.propertyTitle ?? l.propertyId ?? '',
-      render: (l) => <span className="text-gray-600">{l.propertyTitle ?? l.propertyId}</span>,
+      render: (l) => (
+        <span className="text-gray-600">{l.propertyTitle ?? l.propertyId?.slice(0, 8)}</span>
+      ),
     },
     {
       key: 'status',
       header: 'Status',
       sortable: true,
-      render: (l) => <StatusBadge status={l.status} />,
+      render: (l) => (
+        <select
+          value={l.status}
+          onChange={(e) => handleStatusChange(l, e.target.value)}
+          aria-label={`Status for lease ${l.id}`}
+          className="px-2 py-1 text-xs bg-gray-100 border border-gray-300 rounded focus:ring-2 focus:ring-accent outline-none"
+        >
+          {STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      ),
     },
     {
       key: 'rentAmount',
       header: 'Rent',
       sortable: true,
-      sortValue: (l) => l.rentAmount ?? 0,
+      sortValue: (l) => l.monthlyRent?.amount ?? 0,
       render: (l) => (
         <span className="text-dark font-medium">
-          ${l.rentAmount?.toLocaleString() ?? '0.00'}
+          ${l.monthlyRent?.amount?.toLocaleString() ?? '0.00'}
         </span>
       ),
     },
@@ -133,7 +153,7 @@ export default function AdminAllLeases() {
       aria-label="Filter by status"
       className="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent"
     >
-      {statuses.map((s) => (
+      {['All', ...STATUSES].map((s) => (
         <option key={s} value={s}>
           {s === 'All' ? 'All Statuses' : s}
         </option>
@@ -141,12 +161,25 @@ export default function AdminAllLeases() {
     </select>
   );
 
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto">
+        <PageHeader title="All Leases" />
+        <div className="bg-white rounded-xl shadow border border-gray-200 p-8 text-center text-red-600">
+          <p>{error}</p>
+          <button onClick={fetchLeases} className="mt-4 text-accent underline">
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const data = statusFilter === 'All' ? leases : leases.filter((l) => l.status === statusFilter);
+
   return (
     <div className="max-w-7xl mx-auto">
-      <PageHeader
-        title="All Leases"
-        subtitle={`Manage all leases (${leases.length} total).`}
-      />
+      <PageHeader title="All Leases" subtitle={`Manage all leases (${leases.length} total).`} />
 
       <DataTable
         columns={columns}
@@ -160,11 +193,25 @@ export default function AdminAllLeases() {
       />
 
       <ConfirmDialog
+        open={!!pendingStatus}
+        title="Change lease status"
+        message={
+          pendingStatus
+            ? `Change status for ${pendingStatus.label} to ${pendingStatus.newStatus}?`
+            : ''
+        }
+        confirmLabel="Change Status"
+        danger={pendingStatus?.newStatus === 'Terminated'}
+        onCancel={() => setPendingStatus(null)}
+        onConfirm={() => pendingStatus && applyStatus(pendingStatus.id, pendingStatus.newStatus)}
+      />
+
+      <ConfirmDialog
         open={!!pendingDelete}
         title="Delete lease"
+        danger
         message={pendingDelete ? `Permanently delete the lease for ${pendingDelete.label}?` : ''}
         confirmLabel="Delete"
-        danger
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => pendingDelete && applyDelete(pendingDelete.id)}
       />
