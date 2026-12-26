@@ -6,47 +6,41 @@ import StatCard from './StatCard';
 import StatusBadge from './StatusBadge';
 
 export default function AdminDashboard() {
-  const [properties, setProperties] = useState([]);
-  const [leases, setLeases] = useState([]);
-  const [totalUsers, setTotalUsers] = useState(0);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-  // Fetch admin dashboard stats from the .NET API.
-  // Bug fixes:
-  //  - "Total Users" now reflects GET /api/users (was property count).
-  //  - "Pending Approvals" is relabeled "Unread Notifications" — the
-  //    /api/notifications/unread/count endpoint returns the current admin's
-  //    unread count, not a system-wide approvals queue.
   useEffect(() => {
-    const load = async () => {
+    const controller = new AbortController();
+    (async () => {
       try {
-        const [propsData, leasesData, usersData, unreadData] = await Promise.all([
-          apiFetch('/api/properties').catch(() => []),
-          apiFetch('/api/leases').catch(() => []),
-          apiFetch('/api/users').catch(() => []),
-          apiFetch('/api/notifications/unread/count').catch(() => 0),
-        ]);
-        setProperties(Array.isArray(propsData) ? propsData : []);
-        setLeases(Array.isArray(leasesData) ? leasesData : []);
-        setTotalUsers(Array.isArray(usersData) ? usersData.length : 0);
-        setUnreadCount(typeof unreadData === 'number' ? unreadData : 0);
+        const data = await apiFetch('/api/admin/stats', {
+          signal: controller.signal,
+        });
+        setStats(data);
       } catch (err) {
-        console.error('Failed to fetch admin data:', err);
+        if (err.name === 'AbortError') return;
+        setError(err.message || 'Failed to load stats');
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
-    };
-    load();
+    })();
+    return () => controller.abort();
   }, []);
 
-  const activeLeases = leases.filter((l) => l.status === 'Active').length;
-  const totalProperties = properties.length;
+  if (error) {
+    return (
+      <div className="max-w-7xl mx-auto">
+        <PageHeader title="Admin Dashboard" />
+        <div className="bg-white rounded-xl shadow border border-gray-200 p-8 text-center text-red-600">
+          <p>{error}</p>
+        </div>
+      </div>
+    );
+  }
 
-  const recentProperties = properties.slice(0, 5);
-  const recentLeases = leases
-    .filter((l) => l.status === 'Active')
-    .slice(0, 5);
+  const recentProperties = stats?.recentProperties ?? [];
+  const recentLeases = stats?.recentLeases ?? [];
 
   return (
     <div className="max-w-7xl mx-auto">
@@ -59,25 +53,25 @@ export default function AdminDashboard() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 mb-6">
         <StatCard
           label="Total Users"
-          value={loading ? '—' : totalUsers}
+          value={loading ? '—' : (stats?.totalUsers ?? 0)}
           icon="♟"
           hint="Registered accounts"
         />
         <StatCard
           label="Total Properties"
-          value={loading ? '—' : totalProperties}
+          value={loading ? '—' : (stats?.totalProperties ?? 0)}
           icon="🏠"
           hint="All listings"
         />
         <StatCard
           label="Active Leases"
-          value={loading ? '—' : activeLeases}
+          value={loading ? '—' : (stats?.activeLeases ?? 0)}
           icon="📄"
-          hint={`of ${leases.length} total`}
+          hint="Current leases"
         />
         <StatCard
           label="Unread Notifications"
-          value={loading ? '—' : unreadCount}
+          value={loading ? '—' : (stats?.unreadNotifications ?? 0)}
           accent
           icon="🔔"
           hint="Your unread items"
@@ -107,7 +101,7 @@ export default function AdminDashboard() {
         </Link>
       </div>
 
-      {/* Recent lists (real data, no new endpoints) */}
+      {/* Recent lists */}
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Recent properties */}
         <div className="bg-white rounded-xl shadow border border-gray-200 overflow-hidden">
@@ -157,14 +151,14 @@ export default function AdminDashboard() {
                 <li key={l.id} className="px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
                     <p className="font-medium text-dark truncate">
-                      {l.tenantName ?? l.tenantId}
+                      {l.tenantName ?? l.tenantId?.slice(0, 8)}
                     </p>
                     <p className="text-xs text-gray-500 truncate">
-                      {l.propertyTitle ?? l.propertyId}
+                      {l.propertyTitle ?? l.propertyId?.slice(0, 8)}
                     </p>
                   </div>
                   <span className="text-dark font-medium whitespace-nowrap">
-                    ${l.rentAmount?.toLocaleString() ?? '0.00'}
+                    ${l.monthlyRent?.amount?.toLocaleString() ?? '0.00'}
                   </span>
                 </li>
               ))}
