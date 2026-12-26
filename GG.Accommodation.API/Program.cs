@@ -220,6 +220,15 @@ builder.Services.AddCors(options =>
     );
 });
 
+// Response compression — Brotli/gzip for JSON + text responses over ~1KB.
+// Big win for property listings (PropertyDto with Images + Address + Price
+// is a few KB per row; over gzip that drops significantly). EnableForHttps
+// is on because the production site uses HTTPS end-to-end.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+});
+
 var app = builder.Build();
 
 // Seed initial data (users, properties, leases) on startup — development only
@@ -257,7 +266,7 @@ app.UseExceptionHandler(exceptionHandlerApp =>
 app.MapGet("/error", () => Results.Problem("An error occurred", statusCode: 500));
 
 app.UseCors("LocalDev");
-
+app.UseResponseCompression();
 app.UseAuthentication();
 app.UseAuthorization();
 
