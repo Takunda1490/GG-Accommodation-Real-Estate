@@ -60,17 +60,15 @@ public class PaymentRepository : IPaymentRepository
             .ToListAsync();
     }
 
-        public async Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
+    public async Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
         PaymentStatus? status,
         Guid? tenantId,
         Guid? leaseId,
         int page,
-        int pageSize)
+        int pageSize
+    )
     {
-        var query = _context
-            .Payments.AsNoTracking()
-            .Include(p => p.Lease)
-            .AsQueryable();
+        var query = _context.Payments.AsNoTracking().Include(p => p.Lease).AsQueryable();
 
         if (status.HasValue)
             query = query.Where(p => p.Status == status.Value);
@@ -114,7 +112,7 @@ public class PaymentRepository : IPaymentRepository
         await _context.SaveChangesAsync();
     }
 
-        public void Update(Payment payment)
+    public void Update(Payment payment)
     {
         _context.Payments.Update(payment);
         _context.SaveChanges();

@@ -31,6 +31,7 @@ public class PaymentService : IPaymentService
 
     public async Task<(IEnumerable<PaymentDto> Items, int TotalCount)> GetAllPaymentsAsync(
         string? status,
+        string? search,
         int page,
         int pageSize,
         string currentUserRole
@@ -51,6 +52,7 @@ public class PaymentService : IPaymentService
             statusEnum,
             null,
             null,
+            search,
             page,
             pageSize
         );

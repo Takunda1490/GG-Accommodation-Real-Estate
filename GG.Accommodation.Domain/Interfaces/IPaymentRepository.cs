@@ -10,13 +10,13 @@ public interface IPaymentRepository
     Task<IEnumerable<Payment>> GetByLeaseIdAsync(Guid leaseId);
     Task<IEnumerable<Payment>> GetByStatusAsync(PaymentStatus status);
     Task<IEnumerable<Payment>> GetOverduePaymentsAsync(DateTime asOfDate);
-    Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
+        Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
         PaymentStatus? status,
         Guid? tenantId,
         Guid? leaseId,
+        string? search,
         int page,
-        int pageSize
-    );
+        int pageSize);
     Task<decimal> GetTotalPaidAsync();
     Task<Dictionary<string, int>> GetStatusCountsAsync();
     Task AddAsync(Payment payment);
