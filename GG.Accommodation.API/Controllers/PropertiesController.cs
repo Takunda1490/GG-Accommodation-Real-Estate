@@ -2,6 +2,7 @@ using System.Security.Claims;
 using GG.Accommodation.Application.DTOs;
 using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
+using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,6 +44,40 @@ public class PropertiesController : ControllerBase
     {
         var properties = await _propertyService.GetPropertiesAsync(filter);
         return Ok(properties);
+    }
+
+    // GET: api/properties/paged?page=1&pageSize=20&listingType=&status=&...
+    // Paged, filtered listing. Returns PagedResult<PropertyDto> so the
+    // Browse UI can render a pager without a second count request.
+    // AllowAnonymous — same as GetProperties.
+    [HttpGet("paged")]
+    [AllowAnonymous]
+    public async Task<ActionResult<PagedResult<PropertyDto>>> GetPropertiesPaged(
+        [FromQuery] ListingType? listingType = null,
+        [FromQuery] string? status = null,
+        [FromQuery] Guid? landlordId = null,
+        [FromQuery] Guid? agentId = null,
+        [FromQuery] decimal? minPrice = null,
+        [FromQuery] decimal? maxPrice = null,
+        [FromQuery] string? location = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20
+    )
+    {
+        var (items, total) = await _propertyService.GetPropertiesPagedAsync(
+            listingType,
+            status,
+            landlordId,
+            agentId,
+            minPrice,
+            maxPrice,
+            location,
+            search,
+            page,
+            pageSize
+        );
+        return Ok(new PagedResult<PropertyDto>(items, total, page, pageSize));
     }
 
     // GET: api/properties/{id}

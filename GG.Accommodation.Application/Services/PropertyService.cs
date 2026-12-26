@@ -56,6 +56,33 @@ public class PropertyService : IPropertyService
     }
 
     // Returns a single property by ID mapped to DTO
+        public async Task<(IEnumerable<PropertyDto> Items, int TotalCount)> GetPropertiesPagedAsync(
+        ListingType? listingType,
+        string? status,
+        Guid? landlordId,
+        Guid? agentId,
+        decimal? minPrice,
+        decimal? maxPrice,
+        string? location,
+        string? search,
+        int page,
+        int pageSize)
+    {
+        var (items, total) = await _propertyRepository.GetFilteredAsync(
+            listingType: listingType,
+            status: status,
+            landlordId: landlordId,
+            agentId: agentId,
+            minPrice: minPrice,
+            maxPrice: maxPrice,
+            location: location,
+            search: search,
+            page: page,
+            pageSize: pageSize
+        );
+        return (items.Select(_mapper.Map<PropertyDto>), total);
+    }
+
     public async Task<PropertyDto?> GetPropertyByIdAsync(Guid id)
     {
         var property = await _propertyRepository.GetByIdAsync(id);
