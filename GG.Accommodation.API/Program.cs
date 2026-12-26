@@ -191,6 +191,21 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("AuthenticatedUser", policy => policy.RequireAuthenticatedUser());
 });
 
+// Warm up OIDC discovery + JWKS at startup — the JwtBearer handler's
+// ConfigurationManager fetches these lazily on first authenticated
+// request; on shared hosting with frequent app-pool recycles, that
+// cold fetch (~30s from ZW to Supabase) lands on users. Pre-fetch it
+// during startup so requests stay fast.
+builder.Services.AddHostedService<GG.Accommodation.API.Services.OidcWarmupService>();
+
+// The warmup can take ~30s (it's a network fetch to Supabase). The
+// default HostOptions.StartupTimeout is 30s — raise it so a slow fetch
+// doesn't fail the host start.
+builder.Services.Configure<HostOptions>(opts =>
+{
+    opts.StartupTimeout = TimeSpan.FromSeconds(90);
+});
+
 // Controllers and OpenAPI (Swagger) documentation
 builder
     .Services.AddControllers()
