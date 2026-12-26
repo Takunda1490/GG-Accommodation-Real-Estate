@@ -15,4 +15,11 @@ public interface IPropertyRepository
     Task AddAsync(Property property);
     Task UpdateAsync(Property property);
     Task DeleteAsync(Guid id);
+
+    // Count of active (non-soft-deleted) properties — admin dashboard.
+    Task<int> CountAsync();
+
+    // Newest properties for the dashboard "Recent Properties" list.
+    // Filtered Include → one primary image per property (list shape).
+    Task<IEnumerable<Property>> GetRecentAsync(int take = 5);
 }
