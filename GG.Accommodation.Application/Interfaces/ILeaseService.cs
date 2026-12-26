@@ -9,5 +9,10 @@ public interface ILeaseService
     Task<LeaseDto?> GetLeaseByIdAsync(Guid id);
     Task<Guid> CreateLeaseAsync(CreateLeaseDto dto, Guid currentUserId, string currentUserRole);
     Task<IEnumerable<LeaseDto>> GetMyLeasesAsync(Guid currentUserId, string currentUserRole);
-Task<LeaseDto?> GetMyActiveLeaseAsync(Guid currentUserId, string currentUserRole);
+    Task<LeaseDto?> GetMyActiveLeaseAsync(Guid currentUserId, string currentUserRole);
+    Task<(IEnumerable<LeaseDto> Items, int TotalCount)> GetLeasesPagedAsync(
+        string? status,
+        int page,
+        int pageSize
+    );
 }
