@@ -112,4 +112,28 @@ public class LeaseService : ILeaseService
             string.Equals(l.Status, "Active", StringComparison.OrdinalIgnoreCase)
         );
     }
+
+    public async Task<bool> ChangeLeaseStatusAsync(
+        Guid leaseId,
+        string status,
+        Guid currentUserId,
+        string currentUserRole
+    )
+    {
+        // Admin-only for now. Landlord/agent could reasonably be allowed to
+        // change status on leases they own — not wired in this commit.
+        if (currentUserRole != "Admin")
+            throw new UnauthorizedAccessException("Only admins can change lease status.");
+
+        var lease = await _leaseRepository.GetByIdAsync(leaseId);
+        if (lease == null)
+            return false;
+
+        // Lease.ChangeStatus validates + canonicalises the status (throws
+        // ArgumentException on invalid input — the controller turns that
+        // into 400).
+        lease.ChangeStatus(status);
+        await _leaseRepository.UpdateAsync(lease);
+        return true;
+    }
 }
