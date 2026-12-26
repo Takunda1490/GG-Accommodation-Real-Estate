@@ -39,7 +39,22 @@ public class MappingProfile : Profile
                 o => o.MapFrom(s => s.Lease != null ? (Guid?)s.Lease.PropertyId : null)
             );
 
-        // Map User -> UserDto
-        CreateMap<User, UserDto>().ForMember(d => d.Role, o => o.MapFrom(s => s.Role.ToString()));
+                // Map User -> UserDto
+        CreateMap<User, UserDto>()
+            .ForMember(d => d.Role, o => o.MapFrom(s => s.Role.ToString()));
+
+        // Map Notification -> NotificationDto
+        // Convention maps Id/UserId/Type/Title/Message/IsRead/ReadAt/
+        // RelatedEntityId/RelatedEntityType/CreatedAt. The two new name
+        // fields come from the User nav when included — null otherwise.
+        CreateMap<Notification, NotificationDto>()
+            .ForMember(
+                d => d.UserEmail,
+                o => o.MapFrom(s => s.User != null ? s.User.Email : null)
+            )
+            .ForMember(
+                d => d.UserName,
+                o => o.MapFrom(s => s.User != null ? s.User.FullName : null)
+            );
     }
 }

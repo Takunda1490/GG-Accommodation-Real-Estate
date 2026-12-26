@@ -133,7 +133,7 @@ public class AppDbContext : DbContext
             entity.Property(e => e.ImageKitFileId).IsRequired();
         });
 
-        // Notification
+                // Notification
         modelBuilder.Entity<Notification>(entity =>
         {
             entity.HasIndex(e => e.UserId);
@@ -143,6 +143,12 @@ public class AppDbContext : DbContext
             entity.Property(e => e.Title).IsRequired().HasMaxLength(200);
             entity.Property(e => e.Message).IsRequired().HasMaxLength(2000);
             entity.Property(e => e.RelatedEntityType).HasMaxLength(100);
+
+            entity
+                .HasOne(n => n.User)
+                .WithMany()
+                .HasForeignKey(n => n.UserId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // Payment
