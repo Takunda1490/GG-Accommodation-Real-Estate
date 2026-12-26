@@ -56,13 +56,14 @@ export default function TenantDashboard() {
             <div className="grid gap-4 md:grid-cols-3">
               <div className="p-4 bg-gray-50 rounded-lg">
                 <p className="text-sm text-gray-500">Property</p>
-                <p className="font-semibold text-dark">{lease.propertyTitle}</p>
-                <p className="text-sm text-gray-500">{lease.propertyAddress}</p>
+                <p className="font-semibold text-dark">
+                  {lease.propertyTitle ?? `Property ${lease.propertyId?.slice(0, 8)}`}
+                </p>
               </div>
               <div className="p-4 bg-gray-50 rounded-lg">
                 <p className="text-sm text-gray-500">Monthly Rent</p>
                 <p className="text-2xl font-bold text-accent">
-                  ${lease.monthlyRent.toLocaleString()}
+                  ${lease.monthlyRent?.amount?.toLocaleString() ?? '—'}
                 </p>
               </div>
               <div className="p-4 bg-gray-50 rounded-lg">
@@ -74,8 +75,9 @@ export default function TenantDashboard() {
               </div>
               <div className="p-4 bg-gray-50 rounded-lg md:col-span-2">
                 <p className="text-sm text-gray-500">Landlord</p>
-                <p className="font-semibold text-dark">{lease.landlordName}</p>
-                <p className="text-sm text-gray-500">{lease.landlordEmail}</p>
+                <p className="font-semibold text-dark">
+                  {lease.landlordName ?? `Landlord ${lease.landlordId?.slice(0, 8)}`}
+                </p>
               </div>
               <div className="p-4 bg-gray-50 rounded-lg">
                 <p className="text-sm text-gray-500">Status</p>
