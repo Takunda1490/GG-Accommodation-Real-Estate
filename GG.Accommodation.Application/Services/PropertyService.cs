@@ -162,7 +162,7 @@ public class PropertyService : IPropertyService
                 "You can only update properties you own or are assigned to."
             );
 
-        property.UpdateDetails(
+                property.UpdateDetails(
             dto.Title,
             dto.Description,
             new Address(
@@ -176,6 +176,12 @@ public class PropertyService : IPropertyService
             dto.Bathrooms,
             dto.SquareFeet
         );
+
+        // Apply paywall changes — the DTO carries IsPaywalled + AccessFee
+        // (added for the paywall feature on create) but UpdatePropertyAsync
+        // never applied them. SetPaywall handles the isPaywalled=false case
+        // by zeroing AccessFee.
+        property.SetPaywall(dto.IsPaywalled, dto.AccessFee);
 
         await _propertyRepository.UpdateAsync(property);
     }
