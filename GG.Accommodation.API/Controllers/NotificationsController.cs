@@ -74,4 +74,35 @@ public class NotificationsController : ControllerBase
         var count = await _notificationService.MarkAllAsReadAsync(userId);
         return Ok(count);
     }
+
+    // POST: api/notifications/send
+    // Admin sends a notification to a specific user. Creates the
+    // Notification row via INotificationService.CreateNotificationAsync.
+    [HttpPost("send")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> SendNotification([FromBody] SendNotificationRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Title) || string.IsNullOrWhiteSpace(request.Message))
+            return BadRequest("Title and Message are required.");
+
+        if (request.Title.Length > 200)
+            return BadRequest("Title must be 200 characters or fewer.");
+        if (request.Message.Length > 2000)
+            return BadRequest("Message must be 2000 characters or fewer.");
+
+        try
+        {
+            await _notificationService.CreateNotificationAsync(
+                request.UserId,
+                request.Title,
+                request.Message,
+                request.Type ?? "General"
+            );
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
 }
