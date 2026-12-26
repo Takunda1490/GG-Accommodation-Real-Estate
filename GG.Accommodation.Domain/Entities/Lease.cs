@@ -18,6 +18,15 @@ public class Lease : AuditableEntity
     public Money MonthlyRent { get; protected set; } = null!;
     public Money SecurityDeposit { get; protected set; } = null!;
     public string Status { get; protected set; } = "Active";
+    public string Status { get; protected set; } = "Active";
+
+    // Navigation properties (FKs are already on this class; EF resolves
+    // these by convention once the property exists, but AppDbContext has
+    // explicit HasOne config to disambiguate the multiple User FKs).
+    public Property Property { get; protected set; } = null!;
+    public User Tenant { get; protected set; } = null!;
+    public User Landlord { get; protected set; } = null!;
+    public User? Agent { get; protected set; }
 
     protected Lease() { }
 
