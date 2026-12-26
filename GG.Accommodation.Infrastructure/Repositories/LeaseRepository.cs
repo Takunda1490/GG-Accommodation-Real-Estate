@@ -1,7 +1,6 @@
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Infrastructure.Data;
-
 using Microsoft.EntityFrameworkCore;
 
 namespace GG.Accommodation.Infrastructure.Repositories;
@@ -19,35 +18,60 @@ public class LeaseRepository : ILeaseRepository
 
     public async Task<Lease?> GetByIdAsync(Guid id)
     {
-        return await _context.Leases
-            .FirstOrDefaultAsync(l => l.Id == id);
+        return await _context.Leases.FirstOrDefaultAsync(l => l.Id == id);
     }
 
     public async Task<IEnumerable<Lease>> GetAllAsync()
     {
-        return await _context.Leases
-            .ToListAsync();
+        return await _context.Leases.ToListAsync();
     }
 
     public async Task<IEnumerable<Lease>> GetByTenantAsync(Guid tenantId)
     {
-        return await _context.Leases
-            .Where(l => l.TenantId == tenantId)
-            .ToListAsync();
+        return await _context.Leases.Where(l => l.TenantId == tenantId).ToListAsync();
     }
 
     public async Task<IEnumerable<Lease>> GetByLandlordAsync(Guid landlordId)
     {
-        return await _context.Leases
-            .Where(l => l.LandlordId == landlordId)
-            .ToListAsync();
+        return await _context.Leases.Where(l => l.LandlordId == landlordId).ToListAsync();
     }
 
     public async Task<IEnumerable<Lease>> GetByPropertyAsync(Guid propertyId)
     {
-        return await _context.Leases
-            .Where(l => l.PropertyId == propertyId)
+        return await _context.Leases.Where(l => l.PropertyId == propertyId).ToListAsync();
+    }
+
+    public async Task<(IEnumerable<Lease> Items, int TotalCount)> GetFilteredAsync(
+        string? status = null,
+        Guid? tenantId = null,
+        Guid? landlordId = null,
+        Guid? agentId = null,
+        int page = 1,
+        int pageSize = 20
+    )
+    {
+        var query = WithNavs();
+
+        if (!string.IsNullOrWhiteSpace(status))
+            query = query.Where(l => l.Status == status);
+
+        if (tenantId.HasValue)
+            query = query.Where(l => l.TenantId == tenantId.Value);
+
+        if (landlordId.HasValue)
+            query = query.Where(l => l.LandlordId == landlordId.Value);
+
+        if (agentId.HasValue)
+            query = query.Where(l => l.AgentId == agentId.Value);
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(l => l.CreatedAt)
+            .Skip((Math.Max(page, 1) - 1) * pageSize)
+            .Take(Math.Clamp(pageSize, 1, 100))
             .ToListAsync();
+
+        return (items, total);
     }
 
     public async Task AddAsync(Lease lease)

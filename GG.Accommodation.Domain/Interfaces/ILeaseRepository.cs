@@ -14,4 +14,16 @@ public interface ILeaseRepository
     Task AddAsync(Lease lease);
     Task UpdateAsync(Lease lease);
     Task DeleteAsync(Guid id);
+        // Filtered, paged lease listing — admin console + future consumers.
+    // status is a plain string (Lease.Status is a string, not an enum),
+    // case-sensitive match. Empty/null status = no filter. Page/pageSize
+    // clamped (100 max). AsNoTracking, ordered by CreatedAt desc.
+    Task<(IEnumerable<Lease> Items, int TotalCount)> GetFilteredAsync(
+        string? status = null,
+        Guid? tenantId = null,
+        Guid? landlordId = null,
+        Guid? agentId = null,
+        int page = 1,
+        int pageSize = 20
+    );
 }
