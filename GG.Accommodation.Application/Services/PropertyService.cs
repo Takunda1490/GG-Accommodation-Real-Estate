@@ -205,6 +205,31 @@ public class PropertyService : IPropertyService
         await _propertyRepository.DeleteAsync(id);
     }
 
+        public async Task ChangeStatusAsync(
+        Guid id,
+        PropertyStatus newStatus,
+        Guid currentUserId,
+        string currentUserRole
+    )
+    {
+        var property = await _propertyRepository.GetByIdAsync(id);
+        if (property == null)
+            throw new KeyNotFoundException("Property not found.");
+
+        // Ownership check — same rule as UpdatePropertyAsync
+        if (
+            currentUserRole != nameof(Role.Admin)
+            && property.LandlordId != currentUserId
+            && property.AgentId != currentUserId
+        )
+            throw new UnauthorizedAccessException(
+                "You can only change status on properties you own or are assigned to."
+            );
+
+        property.ChangeStatus(newStatus);
+        await _propertyRepository.UpdateAsync(property);
+    }
+
     // Adds an image to a property (only owner, assigned agent, or admin)
     public async Task AddImageAsync(
         Guid propertyId,
