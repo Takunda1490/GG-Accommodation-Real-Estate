@@ -122,6 +122,33 @@ public class AppDbContext : DbContext
                     deposit.Property(d => d.Currency).HasColumnName("SecurityDepositCurrency");
                 }
             );
+
+            // Relationships (multiple User FKs — need explicit HasOne to
+            // disambiguate: Tenant, Landlord, Agent all point at Users).
+            entity
+                .HasOne(l => l.Property)
+                .WithMany()
+                .HasForeignKey(l => l.PropertyId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity
+                .HasOne(l => l.Tenant)
+                .WithMany()
+                .HasForeignKey(l => l.TenantId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity
+                .HasOne(l => l.Landlord)
+                .WithMany()
+                .HasForeignKey(l => l.LandlordId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            entity
+                .HasOne(l => l.Agent)
+                .WithMany()
+                .HasForeignKey(l => l.AgentId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         // PropertyImage
