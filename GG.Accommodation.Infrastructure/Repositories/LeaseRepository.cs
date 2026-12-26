@@ -1,13 +1,13 @@
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Infrastructure.Data;
-
 using Microsoft.EntityFrameworkCore;
 
 namespace GG.Accommodation.Infrastructure.Repositories;
 
 // --- Lease repository implementation ---
-// EF Core data access for Lease entities with soft-delete filtering.
+// EF Core data access for Lease entities with soft-delete filtering and
+// navigation Includes (Property, Tenant, Landlord, Agent) for DTO enrichment.
 public class LeaseRepository : ILeaseRepository
 {
     private readonly AppDbContext _context;
@@ -17,36 +17,46 @@ public class LeaseRepository : ILeaseRepository
         _context = context;
     }
 
-    public async Task<Lease?> GetByIdAsync(Guid id)
-    {
-        return await _context.Leases
-            .FirstOrDefaultAsync(l => l.Id == id);
-    }
+    private IQueryable<Lease> WithNavs() =>
+        _context
+            .Leases.AsNoTracking()
+            .Include(l => l.Property)
+            .Include(l => l.Tenant)
+            .Include(l => l.Landlord)
+            .Include(l => l.Agent);
 
-    public async Task<IEnumerable<Lease>> GetAllAsync()
-    {
-        return await _context.Leases
-            .ToListAsync();
-    }
+    public async Task<Lease?> GetByIdAsync(Guid id) =>
+        await WithNavs().FirstOrDefaultAsync(l => l.Id == id);
 
-    public async Task<IEnumerable<Lease>> GetByTenantAsync(Guid tenantId)
-    {
-        return await _context.Leases
+    public async Task<IEnumerable<Lease>> GetAllAsync() =>
+        await WithNavs().OrderByDescending(l => l.CreatedAt).ToListAsync();
+
+    public async Task<IEnumerable<Lease>> GetByTenantAsync(Guid tenantId) =>
+        await WithNavs()
             .Where(l => l.TenantId == tenantId)
+            .OrderByDescending(l => l.CreatedAt)
             .ToListAsync();
-    }
 
-    public async Task<IEnumerable<Lease>> GetByLandlordAsync(Guid landlordId)
-    {
-        return await _context.Leases
+    public async Task<IEnumerable<Lease>> GetByLandlordAsync(Guid landlordId) =>
+        await WithNavs()
             .Where(l => l.LandlordId == landlordId)
+            .OrderByDescending(l => l.CreatedAt)
             .ToListAsync();
+
+    public async Task<IEnumerable<Lease>> GetByPropertyAsync(Guid propertyId) =>
+        await WithNavs().Where(l => l.PropertyId == propertyId).ToListAsync();
+
+    public async Task<int> CountActiveAsync()
+    {
+        return await _context.Leases.CountAsync(l => l.Status == "Active");
     }
 
-    public async Task<IEnumerable<Lease>> GetByPropertyAsync(Guid propertyId)
+    public async Task<IEnumerable<Lease>> GetRecentActiveAsync(int take = 5)
     {
-        return await _context.Leases
-            .Where(l => l.PropertyId == propertyId)
+        return await WithNavs()
+            .Where(l => l.Status == "Active")
+            .OrderByDescending(l => l.CreatedAt)
+            .Take(Math.Clamp(take, 1, 20))
             .ToListAsync();
     }
 
@@ -64,7 +74,7 @@ public class LeaseRepository : ILeaseRepository
 
     public async Task DeleteAsync(Guid id)
     {
-        var lease = await _context.Leases.FindAsync(id);
+        var lease = await _context.Leases.FirstOrDefaultAsync(l => l.Id == id);
         if (lease != null)
         {
             lease.SoftDelete();

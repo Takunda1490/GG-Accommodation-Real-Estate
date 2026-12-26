@@ -24,10 +24,26 @@ public class MappingProfile : Profile
             .ForMember(d => d.IsPaywalled, o => o.MapFrom(s => s.IsPaywalled))
             .ForMember(d => d.AccessFee, o => o.MapFrom(s => s.AccessFee));
 
-        // Map Lease -> LeaseDto
+                // Map Lease -> LeaseDto
         CreateMap<Lease, LeaseDto>()
             .ForMember(d => d.MonthlyRent, o => o.MapFrom(s => s.MonthlyRent))
-            .ForMember(d => d.SecurityDeposit, o => o.MapFrom(s => s.SecurityDeposit));
+            .ForMember(d => d.SecurityDeposit, o => o.MapFrom(s => s.SecurityDeposit))
+            .ForMember(
+                d => d.TenantName,
+                o => o.MapFrom(s => s.Tenant != null ? s.Tenant.FullName : null)
+            )
+            .ForMember(
+                d => d.PropertyTitle,
+                o => o.MapFrom(s => s.Property != null ? s.Property.Title : null)
+            )
+            .ForMember(
+                d => d.LandlordName,
+                o => o.MapFrom(s => s.Landlord != null ? s.Landlord.FullName : null)
+            )
+            .ForMember(
+                d => d.AgentName,
+                o => o.MapFrom(s => s.Agent != null ? s.Agent.FullName : null)
+            );
 
         // Map Payment -> PaymentDto
         CreateMap<Payment, PaymentDto>()
