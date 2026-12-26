@@ -46,6 +46,7 @@ public class MappingProfile : Profile
             );
 
         // Map Payment -> PaymentDto
+                // Map Payment -> PaymentDto
         CreateMap<Payment, PaymentDto>()
             .ForMember(d => d.Amount, o => o.MapFrom(s => s.Amount.Amount))
             .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString()))
@@ -53,6 +54,19 @@ public class MappingProfile : Profile
             .ForMember(
                 d => d.PropertyId,
                 o => o.MapFrom(s => s.Lease != null ? (Guid?)s.Lease.PropertyId : null)
+            )
+            .ForMember(
+                d => d.TenantName,
+                o => o.MapFrom(s => s.Tenant != null ? s.Tenant.FullName : null)
+            )
+            .ForMember(
+                d => d.PropertyTitle,
+                o =>
+                    o.MapFrom(s =>
+                        s.Lease != null && s.Lease.Property != null
+                            ? s.Lease.Property.Title
+                            : null
+                    )
             );
 
         // Map User -> UserDto

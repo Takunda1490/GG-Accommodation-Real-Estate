@@ -27,6 +27,7 @@ public class PaymentRepository : IPaymentRepository
     {
         return await _context
             .Payments.Include(p => p.Lease)
+                .ThenInclude(l => l.Property)
             .Where(p => p.TenantId == tenantId)
             .OrderByDescending(p => p.DueDate)
             .ToListAsync();
@@ -45,6 +46,7 @@ public class PaymentRepository : IPaymentRepository
         return await _context
             .Payments.Include(p => p.Tenant)
             .Include(p => p.Lease)
+                .ThenInclude(l => l.Property)
             .Where(p => p.Status == status)
             .OrderBy(p => p.DueDate)
             .ToListAsync();
@@ -52,24 +54,28 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<IEnumerable<Payment>> GetOverduePaymentsAsync(DateTime asOfDate)
     {
-        return await _context
+                return await _context
             .Payments.Include(p => p.Tenant)
             .Include(p => p.Lease)
+            .ThenInclude(l => l.Property)
             .Where(p => p.Status == PaymentStatus.Pending && p.DueDate < asOfDate)
             .OrderBy(p => p.DueDate)
             .ToListAsync();
     }
 
-        public async Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
+    public async Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
         PaymentStatus? status,
         Guid? tenantId,
         Guid? leaseId,
         int page,
-        int pageSize)
+        int pageSize
+    )
     {
         var query = _context
             .Payments.AsNoTracking()
             .Include(p => p.Lease)
+                .ThenInclude(l => l.Property)
+            .Include(p => p.Tenant)
             .AsQueryable();
 
         if (status.HasValue)
@@ -114,7 +120,7 @@ public class PaymentRepository : IPaymentRepository
         await _context.SaveChangesAsync();
     }
 
-        public void Update(Payment payment)
+    public void Update(Payment payment)
     {
         _context.Payments.Update(payment);
         _context.SaveChanges();
