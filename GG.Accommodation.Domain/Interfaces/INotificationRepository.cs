@@ -16,4 +16,9 @@ public interface INotificationRepository
     // Total notification count for a user — for paging. Mirrors
     // GetUnreadCountAsync but counts all rows (read + unread).
     Task<int> CountByUserAsync(Guid userId);
+
+    // Bulk insert in one SaveChangesAsync — used by the broadcast
+    // endpoint (admin sends to N users). A loop of AddAsync would fire
+    // N SaveChanges; AddRangeAsync batches them.
+    Task AddManyAsync(IEnumerable<Notification> notifications);
 }
