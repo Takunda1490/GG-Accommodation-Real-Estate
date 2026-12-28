@@ -1,8 +1,8 @@
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Domain.Enums;
 
 namespace GG.Accommodation.Application.Services;
 
-// --- Lease service interface ---
 public interface ILeaseService
 {
     Task<IEnumerable<LeaseDto>> GetLeasesAsync();
@@ -15,5 +15,10 @@ public interface ILeaseService
         string status,
         Guid currentUserId,
         string currentUserRole
+    );
+    Task<(IEnumerable<LeaseDto> Items, int TotalCount)> GetLeasesPagedAsync(
+        string? status,
+        int page,
+        int pageSize
     );
 }

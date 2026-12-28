@@ -136,4 +136,18 @@ public class LeaseService : ILeaseService
         await _leaseRepository.UpdateAsync(lease);
         return true;
     }
+
+        public async Task<(IEnumerable<LeaseDto> Items, int TotalCount)> GetLeasesPagedAsync(
+        string? status,
+        int page,
+        int pageSize
+    )
+    {
+        var (items, total) = await _leaseRepository.GetFilteredAsync(
+            status: status,
+            page: page,
+            pageSize: pageSize
+        );
+        return (items.Select(_mapper.Map<LeaseDto>), total);
+    }
 }
