@@ -104,8 +104,8 @@ export default function AdminPayments() {
       key: 'tenant',
       header: 'Tenant',
       render: (p) => (
-        <span className="text-gray-600 font-mono text-xs" title={p.tenantId}>
-          {p.tenantId ? p.tenantId.slice(0, 8) : '—'}
+        <span className="text-gray-600" title={p.tenantId}>
+          {p.tenantName ?? (p.tenantId ? p.tenantId.slice(0, 8) : '—')}
         </span>
       ),
     },
@@ -113,8 +113,8 @@ export default function AdminPayments() {
       key: 'property',
       header: 'Property',
       render: (p) => (
-        <span className="text-gray-600 font-mono text-xs" title={p.propertyId}>
-          {p.propertyId ? p.propertyId.slice(0, 8) : '—'}
+        <span className="text-gray-600" title={p.propertyId}>
+          {p.propertyTitle ?? (p.propertyId ? p.propertyId.slice(0, 8) : '—')}
         </span>
       ),
     },
