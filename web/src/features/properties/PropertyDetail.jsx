@@ -151,7 +151,7 @@ export default function PropertyDetail() {
               {property.price?.amount
                 ? `$${property.price.amount.toLocaleString()}`
                 : 'Price on request'}
-              {property.price?.amount && property.monthlyRent ? '/mo' : ''}
+              {listingTypeLabel === 'Rental' && property.price?.amount ? '/mo' : ''}
             </span>
           </div>
 
