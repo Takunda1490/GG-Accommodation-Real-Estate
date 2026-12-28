@@ -17,17 +17,27 @@ export default function AdminAllLeases() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [pendingDelete, setPendingDelete] = useState(null);
-  const [pendingStatus, setPendingStatus] = useState(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 250);
+    return () => clearTimeout(t);
+  }, [search]);
 
   const fetchLeases = useCallback(
     async ({ signal } = {}) => {
       setLoading(true);
       setError(null);
       try {
-        const q = qs({ page, pageSize: PAGE_SIZE, status: statusFilter });
+        const q = qs({
+          page,
+          pageSize: PAGE_SIZE,
+          status: statusFilter,
+          search: debouncedSearch,
+        });
         const data = await apiFetch(`/api/leases/paged${q}`, { signal });
         const items = data?.items ?? [];
         const totalCount = data?.totalCount ?? 0;
@@ -46,7 +56,7 @@ export default function AdminAllLeases() {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [page, statusFilter, toastError]
+    [page, statusFilter, debouncedSearch, toastError]
   );
 
   useEffect(() => {
@@ -205,7 +215,12 @@ export default function AdminAllLeases() {
         total={total}
         page={page}
         pageSize={PAGE_SIZE}
-        onQueryChange={({ page: nextPage }) => setPage(nextPage)}
+        query={search}
+        onQueryChange={({ query, page: nextPage }) => {
+          setSearch(query);
+          setPage(nextPage);
+        }}
+        search={{ placeholder: 'Search by tenant, property, landlord, agent' }}
         filter={filterNode}
         emptyText="No leases found."
       />
