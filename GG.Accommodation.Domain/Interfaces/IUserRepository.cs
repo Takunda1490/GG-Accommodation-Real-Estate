@@ -21,4 +21,6 @@ public interface IUserRepository
         int page,
         int pageSize
     );
+        // Total user count — admin dashboard.
+    Task<int> CountAsync();
 }

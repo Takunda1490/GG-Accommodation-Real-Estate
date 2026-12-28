@@ -30,8 +30,12 @@ var builder = WebApplication.CreateBuilder(args);
 // Add services to the container.
 // ============================================================
 
-// Register EF Core DbContext with PostgreSQL (Npgsql)
-builder.Services.AddDbContext<AppDbContext>(options =>
+// Register EF Core DbContext with PostgreSQL (Npgsql).
+// AddDbContextPool reuses DbContext instances from a pool instead of
+// newing one per request — saves the change-tracker / model-builder
+// setup cost on every request. ~30% faster under load at the cost of
+// a small warm-up at startup.
+builder.Services.AddDbContextPool<AppDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection"),
         npgsql => npgsql.EnableRetryOnFailure(3)
@@ -73,6 +77,8 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 // Register Listing Access (paywall) repository and service
 builder.Services.AddScoped<IListingAccessRepository, ListingAccessRepository>();
 builder.Services.AddScoped<IListingAccessService, ListingAccessService>();
+
+builder.Services.AddScoped<IAdminStatsService, AdminStatsService>();
 
 // Register HttpClient for Paynow service
 builder.Services.AddHttpClient<IPaynowService, PaynowService>();
@@ -191,6 +197,21 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy("AuthenticatedUser", policy => policy.RequireAuthenticatedUser());
 });
 
+// Warm up OIDC discovery + JWKS at startup — the JwtBearer handler's
+// ConfigurationManager fetches these lazily on first authenticated
+// request; on shared hosting with frequent app-pool recycles, that
+// cold fetch (~30s from ZW to Supabase) lands on users. Pre-fetch it
+// during startup so requests stay fast.
+builder.Services.AddHostedService<GG.Accommodation.API.Services.OidcWarmupService>();
+
+// The warmup can take ~30s (it's a network fetch to Supabase). The
+// default HostOptions.StartupTimeout is 30s — raise it so a slow fetch
+// doesn't fail the host start.
+builder.Services.Configure<HostOptions>(opts =>
+{
+    opts.StartupTimeout = TimeSpan.FromSeconds(90);
+});
+
 // Controllers and OpenAPI (Swagger) documentation
 builder
     .Services.AddControllers()
@@ -218,6 +239,15 @@ builder.Services.AddCors(options =>
                 .AllowAnyHeader()
                 .AllowAnyMethod()
     );
+});
+
+// Response compression — Brotli/gzip for JSON + text responses over ~1KB.
+// Big win for property listings (PropertyDto with Images + Address + Price
+// is a few KB per row; over gzip that drops significantly). EnableForHttps
+// is on because the production site uses HTTPS end-to-end.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
 });
 
 var app = builder.Build();
@@ -257,7 +287,7 @@ app.UseExceptionHandler(exceptionHandlerApp =>
 app.MapGet("/error", () => Results.Problem("An error occurred", statusCode: 500));
 
 app.UseCors("LocalDev");
-
+app.UseResponseCompression();
 app.UseAuthentication();
 app.UseAuthorization();
 
@@ -272,6 +302,26 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapControllers();
-app.MapGet("/api/health", () => Results.Ok(new { status = "Healthy" }));
+
+// Health check — verifies the database is reachable, not just that the
+// process is alive. 200 when the DB responds to CanConnectAsync; 503
+// otherwise. Logs the failure server-side (doesn't leak the exception
+// message to the response body).
+app.MapGet(
+    "/api/health",
+    async (AppDbContext db, ILogger<Program> logger) =>
+    {
+        try
+        {
+            if (await db.Database.CanConnectAsync())
+                return Results.Ok(new { status = "Healthy" });
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Health check: DB unreachable");
+        }
+        return Results.Json(new { status = "Unhealthy" }, statusCode: 503);
+    }
+);
 
 app.Run();

@@ -29,6 +29,28 @@ public class LeasesController : ControllerBase
         return Ok(leases);
     }
 
+    [HttpGet("paged")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<ActionResult<PagedResult<LeaseDto>>> GetLeasesPaged(
+        [FromQuery] string? status = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? sort = null,
+        [FromQuery] string? dir = null
+    )
+    {
+        var (items, total) = await _leaseService.GetLeasesPagedAsync(
+            status,
+            search,
+            page,
+            pageSize,
+            sort,
+            dir
+        );
+        return Ok(new PagedResult<LeaseDto>(items, total, page, pageSize));
+    }
+
     // GET: api/leases/{id}
     // Returns a single lease by its ID.
     [HttpGet("{id:guid}")]
@@ -97,6 +119,37 @@ public class LeasesController : ControllerBase
             if (lease == null)
                 return NotFound();
             return Ok(lease);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    // PATCH: api/leases/{id}/status
+    // Admin changes a lease's status. Valid: Active, Expired, Terminated.
+    [HttpPatch("{id:guid}/status")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> ChangeLeaseStatus(
+        Guid id,
+        [FromBody] SetLeaseStatusRequest request
+    )
+    {
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            var success = await _leaseService.ChangeLeaseStatusAsync(
+                id,
+                request.Status,
+                userId,
+                userRole
+            );
+            return success ? NoContent() : NotFound($"Lease with ID {id} not found.");
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
         }
         catch (UnauthorizedAccessException)
         {

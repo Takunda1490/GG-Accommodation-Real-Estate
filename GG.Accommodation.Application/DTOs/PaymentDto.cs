@@ -14,5 +14,7 @@ public record PaymentDto(
     string? TransactionId = null,
     string? PaymentMethod = null,
     DateTime CreatedAt = default,
-    Guid? PropertyId = null
+    Guid? PropertyId = null,
+    string? TenantName = null,
+    string? PropertyTitle = null
 );

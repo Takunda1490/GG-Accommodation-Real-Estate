@@ -15,4 +15,10 @@ public class NotificationDto
     public Guid? RelatedEntityId { get; set; }
     public string? RelatedEntityType { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    // Enriched when the repository Includes Notification.User — admin
+    // listings only. Null in the per-user endpoints (no Include there —
+    // it'd be a self-join that returns the caller, redundant).
+    public string? UserEmail { get; set; }
+    public string? UserName { get; set; }
 }

@@ -2,6 +2,7 @@ using System.Security.Claims;
 using GG.Accommodation.Application.DTOs;
 using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
+using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,6 +44,40 @@ public class PropertiesController : ControllerBase
     {
         var properties = await _propertyService.GetPropertiesAsync(filter);
         return Ok(properties);
+    }
+
+    // GET: api/properties/paged?page=1&pageSize=20&listingType=&status=&...
+    // Paged, filtered listing. Returns PagedResult<PropertyDto> so the
+    // Browse UI can render a pager without a second count request.
+    // AllowAnonymous — same as GetProperties.
+    [HttpGet("paged")]
+    [AllowAnonymous]
+    public async Task<ActionResult<PagedResult<PropertyDto>>> GetPropertiesPaged(
+        [FromQuery] ListingType? listingType = null,
+        [FromQuery] string? status = null,
+        [FromQuery] Guid? landlordId = null,
+        [FromQuery] Guid? agentId = null,
+        [FromQuery] decimal? minPrice = null,
+        [FromQuery] decimal? maxPrice = null,
+        [FromQuery] string? location = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20
+    )
+    {
+        var (items, total) = await _propertyService.GetPropertiesPagedAsync(
+            listingType,
+            status,
+            landlordId,
+            agentId,
+            minPrice,
+            maxPrice,
+            location,
+            search,
+            page,
+            pageSize
+        );
+        return Ok(new PagedResult<PropertyDto>(items, total, page, pageSize));
     }
 
     // GET: api/properties/{id}
@@ -149,6 +184,42 @@ public class PropertiesController : ControllerBase
         try
         {
             await _propertyService.DeletePropertyAsync(id, userId, userRole);
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    // PATCH: api/properties/{id}/status
+    // Changes a property's status. Valid: Available, Sold, Rented, Pending.
+    [HttpPatch("{id:guid}/status")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
+    public async Task<IActionResult> ChangePropertyStatus(
+        Guid id,
+        [FromBody] SetPropertyStatusRequest request
+    )
+    {
+        if (
+            !Enum.TryParse<PropertyStatus>(request.Status, ignoreCase: true, out var newStatus)
+            || !Enum.IsDefined(newStatus)
+        )
+        {
+            return BadRequest(
+                $"Invalid status '{request.Status}'. Valid: Available, Sold, Rented, Pending."
+            );
+        }
+
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            await _propertyService.ChangeStatusAsync(id, newStatus, userId, userRole);
             return NoContent();
         }
         catch (KeyNotFoundException)

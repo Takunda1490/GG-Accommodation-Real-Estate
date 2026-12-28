@@ -20,37 +20,54 @@ const NotificationCenter = () => {
   const [filter, setFilter] = useState('all'); // 'all' | 'unread' | 'read'
 
   // --- Fetch a page of notifications from the API ---
-  const fetchNotifications = useCallback(async (pageNum = 1, append = false) => {
-    if (!accessToken) return;
-    try {
-      setLoading(true);
-      const response = await fetch(`${baseUrl}/api/notifications?page=${pageNum}&pageSize=20`, {
-        headers: { 'Authorization': `Bearer ${accessToken}` }
-      });
-      if (response.ok) {
-        const data = await response.json();
-        if (append) {
-          setNotifications(prev => [...prev, ...data]);
+  // Uses the paged envelope endpoint — response is { items, totalCount,
+  // page, pageSize }. hasMore = (loaded so far) < totalCount — accurate
+  // instead of the old `data.length === 20` heuristic (which showed a
+  // pointless "Load more" when a page happened to have exactly 20 items
+  // and was the last page).
+  const fetchNotifications = useCallback(
+    async (pageNum = 1, append = false) => {
+      if (!accessToken) return;
+      try {
+        setLoading(true);
+        const response = await fetch(
+          `${baseUrl}/api/notifications/paged?page=${pageNum}&pageSize=20`,
+          {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }
+        );
+        if (response.ok) {
+          const envelope = await response.json();
+          const items = envelope?.items ?? [];
+          const totalCount = envelope?.totalCount ?? 0;
+          if (append) {
+            setNotifications((prev) => [...prev, ...items]);
+          } else {
+            setNotifications(items);
+          }
+          // Number of notifications fetched so far after this call:
+          // for append we're at pageNum * 20 (the current requested page);
+          // for a fresh fetch we're at 20 (first page).
+          const loaded = (append ? pageNum : 1) * 20;
+          setHasMore(loaded < totalCount);
         } else {
-          setNotifications(data);
+          setError('Failed to load notifications');
         }
-        setHasMore(data.length === 20);
-      } else {
+      } catch (err) {
         setError('Failed to load notifications');
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      setError('Failed to load notifications');
-    } finally {
-      setLoading(false);
-    }
-  }, [accessToken, baseUrl]);
+    },
+    [accessToken, baseUrl]
+  );
 
   // --- Fetch the unread notification count ---
   const fetchUnreadCount = useCallback(async () => {
     if (!accessToken) return;
     try {
       const response = await fetch(`${baseUrl}/api/notifications/unread/count`, {
-        headers: { 'Authorization': `Bearer ${accessToken}` }
+        headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (response.ok) {
         const count = await response.json();
@@ -81,13 +98,15 @@ const NotificationCenter = () => {
     try {
       const response = await fetch(`${baseUrl}/api/notifications/${notificationId}/read`, {
         method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${accessToken}` }
+        headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (response.ok) {
-        setNotifications(prev => prev.map(n =>
-          n.id === notificationId ? { ...n, isRead: true, readAt: new Date().toISOString() } : n
-        ));
-        setUnreadCount(prev => Math.max(0, prev - 1));
+        setNotifications((prev) =>
+          prev.map((n) =>
+            n.id === notificationId ? { ...n, isRead: true, readAt: new Date().toISOString() } : n
+          )
+        );
+        setUnreadCount((prev) => Math.max(0, prev - 1));
       }
     } catch (err) {
       console.error('Failed to mark as read:', err);
@@ -99,11 +118,13 @@ const NotificationCenter = () => {
     try {
       const response = await fetch(`${baseUrl}/api/notifications/read-all`, {
         method: 'PATCH',
-        headers: { 'Authorization': `Bearer ${accessToken}` }
+        headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (response.ok) {
         const count = await response.json();
-        setNotifications(prev => prev.map(n => ({ ...n, isRead: true, readAt: new Date().toISOString() })));
+        setNotifications((prev) =>
+          prev.map((n) => ({ ...n, isRead: true, readAt: new Date().toISOString() }))
+        );
         setUnreadCount(0);
       }
     } catch (err) {
@@ -112,7 +133,7 @@ const NotificationCenter = () => {
   };
 
   // --- Filter notifications by read/unread status ---
-  const filteredNotifications = notifications.filter(n => {
+  const filteredNotifications = notifications.filter((n) => {
     if (filter === 'unread') return !n.isRead;
     if (filter === 'read') return n.isRead;
     return true;
@@ -139,14 +160,26 @@ const NotificationCenter = () => {
     switch (type?.toLowerCase()) {
       case 'welcome':
         return (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 text-accent">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="w-5 h-5 text-accent"
+          >
             <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
             <circle cx="12" cy="7" r="4" />
           </svg>
         );
       case 'leasecreated':
         return (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 text-accent">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="w-5 h-5 text-accent"
+          >
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
             <polyline points="14 2 14 8 20 8" />
             <line x1="16" y1="13" x2="8" y2="13" />
@@ -156,21 +189,39 @@ const NotificationCenter = () => {
         );
       case 'paymentreminder':
         return (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 text-accent">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="w-5 h-5 text-accent"
+          >
             <line x1="12" y1="1" x2="12" y2="23" />
             <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
           </svg>
         );
       case 'expirynotice':
         return (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 text-accent">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="w-5 h-5 text-accent"
+          >
             <circle cx="12" cy="12" r="10" />
             <polyline points="12 6 12 12 16 14" />
           </svg>
         );
       default:
         return (
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 text-gray-400">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            className="w-5 h-5 text-gray-400"
+          >
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
           </svg>
@@ -202,7 +253,13 @@ const NotificationCenter = () => {
     return (
       <div className="p-10 flex flex-col items-center justify-center min-h-[60vh] text-center">
         <div className="w-20 h-20 rounded-full bg-accent-100 flex items-center justify-center mb-4">
-          <svg className="w-8 h-8 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <svg
+            className="w-8 h-8 text-accent"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          >
             <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
           </svg>
@@ -222,7 +279,13 @@ const NotificationCenter = () => {
             className="p-2 text-gray-500 hover:text-dark hover:bg-gray-100 rounded-lg transition-colors"
             aria-label="Go back"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              strokeWidth="2"
+            >
               <path d="M19 12H5M12 19l-7-7 7-7" />
             </svg>
           </button>
@@ -237,7 +300,13 @@ const NotificationCenter = () => {
               onClick={handleMarkAllAsRead}
               className="flex items-center gap-2 px-4 py-2 bg-accent text-dark text-sm font-medium rounded-lg hover:bg-accent-600 transition-colors"
             >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                 <path d="M13.73 21a2 2 0 0 1-3.46 0" />
               </svg>
@@ -252,9 +321,7 @@ const NotificationCenter = () => {
         <button
           onClick={() => setFilter('all')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            filter === 'all'
-              ? 'bg-accent text-dark'
-              : 'text-gray-600 hover:bg-gray-100'
+            filter === 'all' ? 'bg-accent text-dark' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
           All
@@ -262,9 +329,7 @@ const NotificationCenter = () => {
         <button
           onClick={() => setFilter('unread')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors relative ${
-            filter === 'unread'
-              ? 'bg-accent text-dark'
-              : 'text-gray-600 hover:bg-gray-100'
+            filter === 'unread' ? 'bg-accent text-dark' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
           Unread
@@ -277,9 +342,7 @@ const NotificationCenter = () => {
         <button
           onClick={() => setFilter('read')}
           className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-            filter === 'read'
-              ? 'bg-accent text-dark'
-              : 'text-gray-600 hover:bg-gray-100'
+            filter === 'read' ? 'bg-accent text-dark' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
           Read
@@ -308,33 +371,56 @@ const NotificationCenter = () => {
           </div>
         ) : filteredNotifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-12 bg-gray-50 rounded-2xl border border-gray-200 text-center">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="w-16 h-16 text-gray-400 mb-4 opacity-40">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              className="w-16 h-16 text-gray-400 mb-4 opacity-40"
+            >
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
-            <h3 className="text-lg font-semibold text-dark">{filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}</h3>
-            <p className="text-gray-500">{filter === 'unread' ? 'You\'re all caught up!' : 'Notifications will appear here when you have activity on your account.'}</p>
+            <h3 className="text-lg font-semibold text-dark">
+              {filter === 'unread' ? 'No unread notifications' : 'No notifications yet'}
+            </h3>
+            <p className="text-gray-500">
+              {filter === 'unread'
+                ? "You're all caught up!"
+                : 'Notifications will appear here when you have activity on your account.'}
+            </p>
           </div>
         ) : (
-          filteredNotifications.map(notification => (
+          filteredNotifications.map((notification) => (
             <article
               key={notification.id}
               className={`flex gap-3 p-4 rounded-xl cursor-pointer transition-colors ${notification.isRead ? 'bg-white hover:bg-gray-50 border border-gray-100' : 'bg-accent-50 border border-accent-100'}`}
               onClick={() => handleNotificationClick(notification)}
               tabIndex={0}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') handleNotificationClick(notification); }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') handleNotificationClick(notification);
+              }}
             >
-              <div className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${notification.isRead ? 'bg-gray-100 text-gray-400' : 'bg-accent/10 text-accent'}`}>
+              <div
+                className={`w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 ${notification.isRead ? 'bg-gray-100 text-gray-400' : 'bg-accent/10 text-accent'}`}
+              >
                 {getNotificationIcon(notification.type)}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex justify-between items-start gap-2 mb-1">
-                  <h3 className="text-sm font-semibold text-dark leading-tight">{notification.title}</h3>
-                  <time className="text-[11px] text-gray-500 whitespace-nowrap" dateTime={notification.createdAt}>
+                  <h3 className="text-sm font-semibold text-dark leading-tight">
+                    {notification.title}
+                  </h3>
+                  <time
+                    className="text-[11px] text-gray-500 whitespace-nowrap"
+                    dateTime={notification.createdAt}
+                  >
                     {formatDate(notification.createdAt)}
                   </time>
                 </div>
-                <p className="text-[13px] text-gray-500 leading-relaxed line-clamp-2">{notification.message}</p>
+                <p className="text-[13px] text-gray-500 leading-relaxed line-clamp-2">
+                  {notification.message}
+                </p>
                 {notification.relatedEntityType && (
                   <span className="inline-block mt-2 px-2 py-0.5 rounded text-[10px] font-medium text-accent bg-accent-100 capitalize">
                     {notification.relatedEntityType}
@@ -342,7 +428,10 @@ const NotificationCenter = () => {
                 )}
               </div>
               {!notification.isRead && (
-                <div className="w-2 h-2 rounded-full bg-accent mt-1 flex-shrink-0" aria-label="Unread" />
+                <div
+                  className="w-2 h-2 rounded-full bg-accent mt-1 flex-shrink-0"
+                  aria-label="Unread"
+                />
               )}
             </article>
           ))
@@ -363,6 +452,6 @@ const NotificationCenter = () => {
       )}
     </div>
   );
-};
+};;
 
 export default NotificationCenter;

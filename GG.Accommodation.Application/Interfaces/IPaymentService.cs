@@ -7,9 +7,12 @@ public interface IPaymentService
     Task<IEnumerable<PaymentDto>> GetMyPaymentsAsync(Guid currentUserId, string currentUserRole);
     Task<(IEnumerable<PaymentDto> Items, int TotalCount)> GetAllPaymentsAsync(
         string? status,
+        string? search,
         int page,
         int pageSize,
-        string currentUserRole
+        string currentUserRole,
+        string? sort = null,
+        string? dir = null
     );
     Task<decimal> GetTotalPaidAsync();
     Task<Dictionary<string, int>> GetStatusCountsAsync();

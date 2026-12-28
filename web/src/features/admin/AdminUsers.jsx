@@ -33,6 +33,9 @@ export default function AdminUsers() {
   const [editTarget, setEditTarget] = useState(null); // user object
   const [editForm, setEditForm] = useState({ fullName: '', phone: '' });
   const [saving, setSaving] = useState(false);
+  const [notifTarget, setNotifTarget] = useState(null); // user to notify
+  const [notifForm, setNotifForm] = useState({ title: '', message: '' });
+  const [sendingNotif, setSendingNotif] = useState(false);
 
   // Debounce search input so we don't fire a fetch per keystroke
   useEffect(() => {
@@ -161,6 +164,37 @@ export default function AdminUsers() {
     }
   };
 
+  const openNotif = (u) => {
+    setNotifTarget(u);
+    setNotifForm({ title: '', message: '' });
+  };
+
+  const sendNotification = async () => {
+    if (!notifTarget) return;
+    if (!notifForm.title.trim() || !notifForm.message.trim()) {
+      toastError('Title and message are required');
+      return;
+    }
+    setSendingNotif(true);
+    try {
+      await apiFetch('/api/notifications/send', {
+        method: 'POST',
+        body: {
+          userId: notifTarget.id,
+          title: notifForm.title.trim(),
+          message: notifForm.message.trim(),
+          type: 'General',
+        },
+      });
+      success(`Notification sent to ${notifTarget.email}`);
+      setNotifTarget(null);
+    } catch (err) {
+      toastError(err.message || 'Failed to send notification');
+    } finally {
+      setSendingNotif(false);
+    }
+  };
+
   // --- Render ---
 
   if (error && users.length === 0) {
@@ -238,6 +272,12 @@ export default function AdminUsers() {
         const isSelf = u.id === user?.id;
         return (
           <div className="flex gap-2 flex-wrap">
+            <button
+              className="px-3 py-1 text-sm border border-accent text-dark rounded hover:bg-accent/10"
+              onClick={() => openNotif(u)}
+            >
+              🔔 Notify
+            </button>
             <button
               className="px-3 py-1 text-sm border border-gray-300 text-gray-700 rounded hover:bg-gray-50"
               onClick={() => openEdit(u)}
@@ -386,6 +426,57 @@ export default function AdminUsers() {
               <input
                 value={editForm.phone}
                 onChange={(e) => setEditForm((f) => ({ ...f, phone: e.target.value }))}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Send notification modal */}
+      <Modal
+        open={!!notifTarget}
+        title={notifTarget ? `Send notification to ${notifTarget.email}` : 'Send notification'}
+        onClose={() => !sendingNotif && setNotifTarget(null)}
+        footer={
+          <>
+            <button
+              type="button"
+              onClick={() => setNotifTarget(null)}
+              disabled={sendingNotif}
+              className="px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 disabled:opacity-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={sendNotification}
+              disabled={sendingNotif || !notifForm.title.trim() || !notifForm.message.trim()}
+              className="px-4 py-2 bg-accent text-black font-medium rounded-lg hover:bg-accent-dark disabled:opacity-50"
+            >
+              {sendingNotif ? 'Sending...' : 'Send'}
+            </button>
+          </>
+        }
+      >
+        {notifTarget && (
+          <div className="space-y-3">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Title</label>
+              <input
+                value={notifForm.title}
+                onChange={(e) => setNotifForm((f) => ({ ...f, title: e.target.value }))}
+                maxLength={200}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
+              <textarea
+                value={notifForm.message}
+                onChange={(e) => setNotifForm((f) => ({ ...f, message: e.target.value }))}
+                rows={4}
+                maxLength={2000}
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent"
               />
             </div>

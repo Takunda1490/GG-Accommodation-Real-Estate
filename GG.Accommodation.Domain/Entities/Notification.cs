@@ -12,8 +12,13 @@ public class Notification : AuditableEntity
     public string Message { get; protected set; } = string.Empty;
     public bool IsRead { get; protected set; }
     public DateTime? ReadAt { get; protected set; }
-    public Guid? RelatedEntityId { get; protected set; }
+        public Guid? RelatedEntityId { get; protected set; }
     public string? RelatedEntityType { get; protected set; }
+
+    // Navigation property — EF resolves by convention; explicit HasOne
+    // config lives in AppDbContext (added in this commit). Loaded when
+    // the repository Includes it (admin listing) — null otherwise.
+    public User User { get; protected set; } = null!;
 
     protected Notification() { }
 

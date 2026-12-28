@@ -31,9 +31,12 @@ public class PaymentService : IPaymentService
 
     public async Task<(IEnumerable<PaymentDto> Items, int TotalCount)> GetAllPaymentsAsync(
         string? status,
+        string? search,
         int page,
         int pageSize,
-        string currentUserRole
+        string currentUserRole,
+        string? sort = null,
+        string? dir = null
     )
     {
         if (currentUserRole != "Admin")
@@ -51,8 +54,11 @@ public class PaymentService : IPaymentService
             statusEnum,
             null,
             null,
+            search,
             page,
-            pageSize
+            pageSize,
+            sort,
+            dir
         );
         return (_mapper.Map<IEnumerable<PaymentDto>>(items), total);
     }

@@ -18,14 +18,17 @@ public class NotificationRepository : INotificationRepository
 
     public async Task<Notification?> GetByIdAsync(Guid id)
     {
-        return await _context.Notifications
-            .FirstOrDefaultAsync(n => n.Id == id);
+        return await _context.Notifications.FirstOrDefaultAsync(n => n.Id == id);
     }
 
-    public async Task<IEnumerable<Notification>> GetByUserAsync(Guid userId, int page = 1, int pageSize = 20)
+    public async Task<IEnumerable<Notification>> GetByUserAsync(
+        Guid userId,
+        int page = 1,
+        int pageSize = 20
+    )
     {
-        return await _context.Notifications
-            .Where(n => n.UserId == userId)
+        return await _context
+            .Notifications.Where(n => n.UserId == userId)
             .OrderByDescending(n => n.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -34,22 +37,53 @@ public class NotificationRepository : INotificationRepository
 
     public async Task<IEnumerable<Notification>> GetUnreadByUserAsync(Guid userId)
     {
-        return await _context.Notifications
-            .Where(n => n.UserId == userId && !n.IsRead)
+        return await _context
+            .Notifications.Where(n => n.UserId == userId && !n.IsRead)
             .OrderByDescending(n => n.CreatedAt)
             .ToListAsync();
     }
 
     public async Task<int> GetUnreadCountAsync(Guid userId)
     {
-        return await _context.Notifications
-            .Where(n => n.UserId == userId && !n.IsRead)
+        return await _context
+            .Notifications.Where(n => n.UserId == userId && !n.IsRead)
             .CountAsync();
+    }
+
+    public async Task<(IEnumerable<Notification> Items, int TotalCount)> GetAllPagedAsync(
+        Guid? userId = null,
+        int page = 1,
+        int pageSize = 20
+    )
+    {
+        var query = _context.Notifications.AsNoTracking();
+        if (userId.HasValue)
+            query = query.Where(n => n.UserId == userId.Value);
+
+        var total = await query.CountAsync();
+        var items = await query
+            .OrderByDescending(n => n.CreatedAt)
+            .Skip((Math.Max(page, 1) - 1) * pageSize)
+            .Take(Math.Clamp(pageSize, 1, 100))
+            .ToListAsync();
+
+        return (items, total);
+    }
+
+    public async Task<int> CountByUserAsync(Guid userId)
+    {
+        return await _context.Notifications.CountAsync(n => n.UserId == userId);
     }
 
     public async Task AddAsync(Notification notification)
     {
         await _context.Notifications.AddAsync(notification);
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task AddManyAsync(IEnumerable<Notification> notifications)
+    {
+        await _context.Notifications.AddRangeAsync(notifications);
         await _context.SaveChangesAsync();
     }
 

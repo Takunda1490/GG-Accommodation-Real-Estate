@@ -26,89 +26,99 @@ import AgentLeases from './features/agent/AgentLeases';
 import AdminUsers from './features/admin/AdminUsers';
 import AdminAllProperties from './features/admin/AdminAllProperties';
 import AdminAllLeases from './features/admin/AdminAllLeases';
+import AdminPayments from './features/admin/AdminPayments';
+import AdminBroadcast from './features/admin/AdminBroadcast';
+import AdminNotifications from './features/admin/AdminNotifications';
 import LandlordCreateProperty from './features/landlord/LandlordCreateProperty';
 import TenantPayments from './features/tenant/TenantPayments';
 import PropertyPurchase from './features/properties/PropertyPurchase';
 import AdminLayout from './features/admin/AdminLayout';
 import AgentLayout from './features/agent/AgentLayout';
 import LandlordLayout from './features/landlord/LandlordLayout';
+import ErrorBoundary from './shared/components/ErrorBoundary';
+import NotFound from './shared/components/NotFound';
 
 // --- Root application component ---
 // Defines the overall page shell (Header + main + Footer) and all application routes.
 function App() {
   return (
-    <PageTransition>
-      <Routes>
-        {/* Admin console: own shell, no marketing Header/Footer */}
-        <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
-          <Route element={<AdminLayout />}>
-            <Route path="/admin" element={<AdminDashboard />} />
-            <Route path="/admin/users" element={<AdminUsers />} />
-            <Route path="/admin/properties" element={<AdminAllProperties />} />
-            <Route path="/admin/leases" element={<AdminAllLeases />} />
-          </Route>
-        </Route>
-
-        {/* Agent console: own shell, no marketing Header/Footer */}
-        <Route element={<ProtectedRoute allowedRoles={['Agent', 'Admin']} />}>
-          <Route element={<AgentLayout />}>
-            <Route path="/agent" element={<AgentDashboard />} />
-            <Route path="/agent/properties/new" element={<AgentCreateProperty />} />
-            <Route path="/agent/properties/:id/edit" element={<AgentEditProperty />} />
-            <Route path="/agent/leases" element={<AgentLeases />} />
-          </Route>
-        </Route>
-
-        {/* Landlord console: own shell, no marketing Header/Footer */}
-        <Route element={<ProtectedRoute allowedRoles={['Landlord', 'Admin']} />}>
-          <Route element={<LandlordLayout />}>
-            <Route path="/landlord" element={<LandlordDashboard />} />
-            <Route path="/landlord/properties/new" element={<LandlordCreateProperty />} />
-          </Route>
-        </Route>
-
-        {/* Public + authenticated-user shell (marketing chrome) */}
-        <Route
-          element={
-            <div className="min-h-screen flex flex-col bg-white text-dark">
-              <Header />
-              <main className="flex-1">
-                <Outlet />
-              </main>
-              <Footer />
-            </div>
-          }
-        >
-          {/* Public routes */}
-          <Route path="/" element={<Home />} />
-          <Route path="/browse" element={<Browse />} />
-          <Route path="/properties/:id" element={<PropertyDetail />} />
-          <Route path="/leases/:id" element={<LeaseDetail />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/service" element={<Service />} />
-          <Route path="/news" element={<News />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/auth/callback" element={<AuthCallback />} />
-
-          {/* Protected routes (require authentication) */}
-          <Route element={<ProtectedRoute />}>
-            <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/notifications" element={<NotificationCenter />} />
-            <Route path="/properties/:id/purchase" element={<PropertyPurchase />} />
+    <ErrorBoundary>
+      <PageTransition>
+        <Routes>
+          {/* Admin console: own shell, no marketing Header/Footer */}
+          <Route element={<ProtectedRoute allowedRoles={['Admin']} />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin" element={<AdminDashboard />} />
+              <Route path="/admin/users" element={<AdminUsers />} />
+              <Route path="/admin/properties" element={<AdminAllProperties />} />
+              <Route path="/admin/leases" element={<AdminAllLeases />} />
+              <Route path="/admin/payments" element={<AdminPayments />} />
+              <Route path="/admin/broadcast" element={<AdminBroadcast />} />
+              <Route path="/admin/notifications" element={<AdminNotifications />} />
+            </Route>
           </Route>
 
-          <Route element={<ProtectedRoute allowedRoles={['Tenant', 'Admin']} />}>
-            <Route path="/tenant" element={<TenantDashboard />} />
-            <Route path="/tenant/payments" element={<TenantPayments />} />
+          {/* Agent console: own shell, no marketing Header/Footer */}
+          <Route element={<ProtectedRoute allowedRoles={['Agent', 'Admin']} />}>
+            <Route element={<AgentLayout />}>
+              <Route path="/agent" element={<AgentDashboard />} />
+              <Route path="/agent/properties/new" element={<AgentCreateProperty />} />
+              <Route path="/agent/properties/:id/edit" element={<AgentEditProperty />} />
+              <Route path="/agent/leases" element={<AgentLeases />} />
+            </Route>
           </Route>
 
-          {/* Catch-all: redirect unknown paths to home */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Route>
-      </Routes>
-    </PageTransition>
+          {/* Landlord console: own shell, no marketing Header/Footer */}
+          <Route element={<ProtectedRoute allowedRoles={['Landlord', 'Admin']} />}>
+            <Route element={<LandlordLayout />}>
+              <Route path="/landlord" element={<LandlordDashboard />} />
+              <Route path="/landlord/properties/new" element={<LandlordCreateProperty />} />
+            </Route>
+          </Route>
+
+          {/* Public + authenticated-user shell (marketing chrome) */}
+          <Route
+            element={
+              <div className="min-h-screen flex flex-col bg-white text-dark">
+                <Header />
+                <main className="flex-1">
+                  <Outlet />
+                </main>
+                <Footer />
+              </div>
+            }
+          >
+            {/* Public routes */}
+            <Route path="/" element={<Home />} />
+            <Route path="/browse" element={<Browse />} />
+            <Route path="/properties/:id" element={<PropertyDetail />} />
+            <Route path="/leases/:id" element={<LeaseDetail />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/service" element={<Service />} />
+            <Route path="/news" element={<News />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
+
+            {/* Protected routes (require authentication) */}
+            <Route element={<ProtectedRoute />}>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/notifications" element={<NotificationCenter />} />
+              <Route path="/properties/:id/purchase" element={<PropertyPurchase />} />
+            </Route>
+
+            <Route element={<ProtectedRoute allowedRoles={['Tenant', 'Admin']} />}>
+              <Route path="/tenant" element={<TenantDashboard />} />
+              <Route path="/tenant/payments" element={<TenantPayments />} />
+            </Route>
+
+            {/* Catch-all: 404 page */}
+            <Route path="*" element={<NotFound />} />
+          </Route>
+        </Routes>
+      </PageTransition>
+    </ErrorBoundary>
   );
 }
 

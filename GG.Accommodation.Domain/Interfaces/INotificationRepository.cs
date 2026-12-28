@@ -2,8 +2,6 @@ using GG.Accommodation.Domain.Entities;
 
 namespace GG.Accommodation.Domain.Interfaces;
 
-// --- Notification repository interface ---
-// Data access contract for Notification entities.
 public interface INotificationRepository
 {
     Task<Notification?> GetByIdAsync(Guid id);
@@ -12,4 +10,11 @@ public interface INotificationRepository
     Task<int> GetUnreadCountAsync(Guid userId);
     Task AddAsync(Notification notification);
     Task UpdateAsync(Notification notification);
+
+    Task<int> CountByUserAsync(Guid userId);
+
+    Task AddManyAsync(IEnumerable<Notification> notifications);
+
+    Task<(IEnumerable<Notification> Items, int TotalCount)> GetAllPagedAsync(
+        Guid? userId = null, int page = 1, int pageSize = 20);
 }

@@ -56,6 +56,33 @@ public class PropertyService : IPropertyService
     }
 
     // Returns a single property by ID mapped to DTO
+        public async Task<(IEnumerable<PropertyDto> Items, int TotalCount)> GetPropertiesPagedAsync(
+        ListingType? listingType,
+        string? status,
+        Guid? landlordId,
+        Guid? agentId,
+        decimal? minPrice,
+        decimal? maxPrice,
+        string? location,
+        string? search,
+        int page,
+        int pageSize)
+    {
+        var (items, total) = await _propertyRepository.GetFilteredAsync(
+            listingType: listingType,
+            status: status,
+            landlordId: landlordId,
+            agentId: agentId,
+            minPrice: minPrice,
+            maxPrice: maxPrice,
+            location: location,
+            search: search,
+            page: page,
+            pageSize: pageSize
+        );
+        return (items.Select(_mapper.Map<PropertyDto>), total);
+    }
+
     public async Task<PropertyDto?> GetPropertyByIdAsync(Guid id)
     {
         var property = await _propertyRepository.GetByIdAsync(id);
@@ -162,7 +189,7 @@ public class PropertyService : IPropertyService
                 "You can only update properties you own or are assigned to."
             );
 
-        property.UpdateDetails(
+                property.UpdateDetails(
             dto.Title,
             dto.Description,
             new Address(
@@ -176,6 +203,12 @@ public class PropertyService : IPropertyService
             dto.Bathrooms,
             dto.SquareFeet
         );
+
+        // Apply paywall changes — the DTO carries IsPaywalled + AccessFee
+        // (added for the paywall feature on create) but UpdatePropertyAsync
+        // never applied them. SetPaywall handles the isPaywalled=false case
+        // by zeroing AccessFee.
+        property.SetPaywall(dto.IsPaywalled, dto.AccessFee);
 
         await _propertyRepository.UpdateAsync(property);
     }
@@ -197,6 +230,31 @@ public class PropertyService : IPropertyService
             );
 
         await _propertyRepository.DeleteAsync(id);
+    }
+
+        public async Task ChangeStatusAsync(
+        Guid id,
+        PropertyStatus newStatus,
+        Guid currentUserId,
+        string currentUserRole
+    )
+    {
+        var property = await _propertyRepository.GetByIdAsync(id);
+        if (property == null)
+            throw new KeyNotFoundException("Property not found.");
+
+        // Ownership check — same rule as UpdatePropertyAsync
+        if (
+            currentUserRole != nameof(Role.Admin)
+            && property.LandlordId != currentUserId
+            && property.AgentId != currentUserId
+        )
+            throw new UnauthorizedAccessException(
+                "You can only change status on properties you own or are assigned to."
+            );
+
+        property.ChangeStatus(newStatus);
+        await _propertyRepository.UpdateAsync(property);
     }
 
     // Adds an image to a property (only owner, assigned agent, or admin)

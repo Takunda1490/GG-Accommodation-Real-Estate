@@ -3,8 +3,7 @@ using GG.Accommodation.Domain.Enums;
 
 namespace GG.Accommodation.Domain.Interfaces;
 
-// --- Notification service interface ---
-// Contract for sending notifications, marking them read, and fetching history.
+// --- Notification service interface (Domain-level) ---
 public interface INotificationService
 {
     Task SendAsync(Guid userId, string title, string message, NotificationType type);
