@@ -16,9 +16,16 @@ export default function AdminPayments() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState('');
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 250);
+    return () => clearTimeout(t);
+  }, [search]);
 
   // Stats — separate call, decorative. Silent on failure (the list still works).
   const fetchStats = useCallback(async () => {
@@ -39,6 +46,7 @@ export default function AdminPayments() {
           page,
           pageSize: PAGE_SIZE,
           status: statusFilter,
+          search: debouncedSearch,
         });
         const data = await apiFetch(`/api/payments${q}`, { signal });
         const items = data?.items ?? [];
@@ -61,7 +69,7 @@ export default function AdminPayments() {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [page, statusFilter, toastError]
+    [page, statusFilter, debouncedSearch, toastError]
   );
 
   useEffect(() => {
@@ -208,7 +216,12 @@ export default function AdminPayments() {
         total={total}
         page={page}
         pageSize={PAGE_SIZE}
-        onQueryChange={({ page: nextPage }) => setPage(nextPage)}
+        query={search}
+        onQueryChange={({ query, page: nextPage }) => {
+          setSearch(query);
+          setPage(nextPage);
+        }}
+        search={{ placeholder: 'Search by tenant, property, period, tx id' }}
         filter={filterNode}
         emptyText="No payments found."
       />
