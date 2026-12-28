@@ -1,10 +1,11 @@
+using AutoMapper;
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Domain.ValueObjects;
-using AutoMapper;
 using Moq;
 using Xunit;
 
@@ -28,7 +29,12 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
             cfg.CreateMap<SalesProperty, PropertyDto>();
         });
         _mapper = config.CreateMapper();
-        _service = new PropertyService(_repoMock.Object, _mapper);
+        _service = new PropertyService(
+            _repoMock.Object,
+            _mapper,
+            Mock.Of<IUserRepository>(),
+            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>()
+        );
     }
 
     [Fact]
@@ -50,7 +56,8 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
         );
 
         RentalProperty? capturedProperty = null;
-        _repoMock.Setup(r => r.AddAsync(It.IsAny<RentalProperty>()))
+        _repoMock
+            .Setup(r => r.AddAsync(It.IsAny<RentalProperty>()))
             .Callback<RentalProperty>(p => capturedProperty = p)
             .Returns(Task.CompletedTask);
 
@@ -85,7 +92,8 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
         );
 
         RentalProperty? capturedProperty = null;
-        _repoMock.Setup(r => r.AddAsync(It.IsAny<RentalProperty>()))
+        _repoMock
+            .Setup(r => r.AddAsync(It.IsAny<RentalProperty>()))
             .Callback<RentalProperty>(p => capturedProperty = p)
             .Returns(Task.CompletedTask);
 
@@ -114,8 +122,7 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
             SecurityDeposit: 7000m
         );
 
-        _repoMock.Setup(r => r.AddAsync(It.IsAny<RentalProperty>()))
-            .Returns(Task.CompletedTask);
+        _repoMock.Setup(r => r.AddAsync(It.IsAny<RentalProperty>())).Returns(Task.CompletedTask);
 
         var result = await _service.CreateRentalPropertyAsync(dto, userId, "Admin");
 
@@ -140,8 +147,9 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
             SecurityDeposit: 2400m
         );
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => _service.CreateRentalPropertyAsync(dto, userId, "Tenant"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _service.CreateRentalPropertyAsync(dto, userId, "Tenant")
+        );
     }
 
     [Fact]
@@ -162,7 +170,8 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
             SecurityDeposit: 4000m
         );
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => _service.CreateRentalPropertyAsync(dto, userId, "InvalidRole"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _service.CreateRentalPropertyAsync(dto, userId, "InvalidRole")
+        );
     }
 }

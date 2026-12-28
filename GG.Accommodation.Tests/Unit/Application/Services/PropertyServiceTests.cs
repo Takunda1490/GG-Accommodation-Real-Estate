@@ -1,10 +1,11 @@
+using AutoMapper;
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Domain.ValueObjects;
-using AutoMapper;
 using Moq;
 using Xunit;
 
@@ -29,7 +30,12 @@ public class PropertyServiceTests
             cfg.CreateMap<SalesProperty, PropertyDto>();
         });
         _mapper = config.CreateMapper();
-        _propertyService = new PropertyService(_propertyRepositoryMock.Object, _mapper);
+        _propertyService = new PropertyService(
+            _propertyRepositoryMock.Object,
+            _mapper,
+            Mock.Of<IUserRepository>(),
+            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>()
+        );
         _landlordId = Guid.NewGuid();
     }
 
@@ -63,21 +69,34 @@ public class PropertyServiceTests
                 bathrooms: 2,
                 squareFeet: 1500,
                 listPrice: 675000m
-            )
+            ),
         };
-        var filter = new PropertyFilterDto(ListingType.Rental, "Available", _landlordId, null, null, null, null, "Seattle", null);
+        var filter = new PropertyFilterDto(
+            ListingType.Rental,
+            "Available",
+            _landlordId,
+            null,
+            null,
+            null,
+            null,
+            "Seattle",
+            null
+        );
         _propertyRepositoryMock.Setup(r => r.GetAllAsync()).ReturnsAsync(properties);
 
         // Act
         var result = await _propertyService.GetPropertiesAsync(filter);
 
         // Assert
-        Assert.All(result, p =>
-        {
-            Assert.Equal(ListingType.Rental, p.ListingType);
-            Assert.Equal("Available", p.Status);
-            Assert.Equal(_landlordId, p.LandlordId);
-            Assert.Contains("Seattle", p.Address.City, StringComparison.OrdinalIgnoreCase);
-        });
+        Assert.All(
+            result,
+            p =>
+            {
+                Assert.Equal(ListingType.Rental, p.ListingType);
+                Assert.Equal("Available", p.Status);
+                Assert.Equal(_landlordId, p.LandlordId);
+                Assert.Contains("Seattle", p.Address.City, StringComparison.OrdinalIgnoreCase);
+            }
+        );
     }
 }

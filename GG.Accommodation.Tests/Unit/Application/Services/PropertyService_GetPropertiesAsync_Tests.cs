@@ -1,10 +1,11 @@
+using AutoMapper;
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Domain.ValueObjects;
-using AutoMapper;
 using Moq;
 using Xunit;
 
@@ -29,8 +30,12 @@ public class PropertyService_GetPropertiesAsync_Tests
             cfg.CreateMap<SalesProperty, PropertyDto>();
         });
         _mapper = config.CreateMapper();
-        _service = new PropertyService(_repoMock.Object, _mapper);
-
+        _service = new PropertyService(
+            _repoMock.Object,
+            _mapper,
+            Mock.Of<IUserRepository>(),
+            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>()
+        );
         var landlordId = Guid.NewGuid();
         var agentId = Guid.NewGuid();
 
@@ -86,7 +91,7 @@ public class PropertyService_GetPropertiesAsync_Tests
                 squareFeet: 800,
                 monthlyRent: 1800m,
                 securityDeposit: 3600m
-            )
+            ),
         };
 
         _testProperties[0].ChangeStatus(PropertyStatus.Available);
@@ -98,10 +103,11 @@ public class PropertyService_GetPropertiesAsync_Tests
     [Fact]
     public async Task GetPropertiesAsync_NoFilter_ReturnsAllProperties()
     {
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(null, null, null, null, null, null, null, null, null));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(null, null, null, null, null, null, null, null, null)
+        );
 
         Assert.Equal(4, result.Count());
     }
@@ -109,10 +115,21 @@ public class PropertyService_GetPropertiesAsync_Tests
     [Fact]
     public async Task GetPropertiesAsync_FilterByListingType_Rental_ReturnsOnlyRentals()
     {
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(ListingType.Rental, null, null, null, null, null, null, null, null));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(
+                ListingType.Rental,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+            )
+        );
 
         var properties = result.ToList();
         Assert.Equal(3, properties.Count);
@@ -122,10 +139,11 @@ public class PropertyService_GetPropertiesAsync_Tests
     [Fact]
     public async Task GetPropertiesAsync_FilterByListingType_Sales_ReturnsOnlySales()
     {
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(ListingType.Sale, null, null, null, null, null, null, null, null));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(ListingType.Sale, null, null, null, null, null, null, null, null)
+        );
 
         var properties = result.ToList();
         Assert.Single(properties);
@@ -135,10 +153,11 @@ public class PropertyService_GetPropertiesAsync_Tests
     [Fact]
     public async Task GetPropertiesAsync_FilterByStatus_Available_ReturnsAvailableOnly()
     {
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(null, "Available", null, null, null, null, null, null, null));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(null, "Available", null, null, null, null, null, null, null)
+        );
 
         var properties = result.ToList();
         Assert.Equal(2, properties.Count);
@@ -148,10 +167,11 @@ public class PropertyService_GetPropertiesAsync_Tests
     [Fact]
     public async Task GetPropertiesAsync_FilterByLocation_Seattle_ReturnsSeattleProperties()
     {
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(null, null, null, null, null, null, null, "Seattle", null));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(null, null, null, null, null, null, null, "Seattle", null)
+        );
 
         var properties = result.ToList();
         Assert.Equal(2, properties.Count);
@@ -161,10 +181,11 @@ public class PropertyService_GetPropertiesAsync_Tests
     [Fact]
     public async Task GetPropertiesAsync_FilterByLocation_CaseInsensitive()
     {
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(null, null, null, null, null, null, null, "seattle", null));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(null, null, null, null, null, null, null, "seattle", null)
+        );
 
         var properties = result.ToList();
         Assert.Equal(2, properties.Count);
@@ -173,10 +194,11 @@ public class PropertyService_GetPropertiesAsync_Tests
     [Fact]
     public async Task GetPropertiesAsync_FilterBySearch_TitleMatch_ReturnsMatching()
     {
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(null, null, null, null, null, null, null, null, "Apartment"));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(null, null, null, null, null, null, null, null, "Apartment")
+        );
 
         var properties = result.ToList();
         Assert.Single(properties);
@@ -186,10 +208,11 @@ public class PropertyService_GetPropertiesAsync_Tests
     [Fact]
     public async Task GetPropertiesAsync_FilterBySearch_DescriptionMatch_ReturnsMatching()
     {
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(null, null, null, null, null, null, null, null, "family"));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(null, null, null, null, null, null, null, null, "family")
+        );
 
         var properties = result.ToList();
         Assert.Single(properties);
@@ -200,10 +223,11 @@ public class PropertyService_GetPropertiesAsync_Tests
     public async Task GetPropertiesAsync_FilterByLandlordId_ReturnsOwnedProperties()
     {
         var landlordId = _testProperties[0].LandlordId;
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(null, null, landlordId, null, null, null, null, null, null));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(null, null, landlordId, null, null, null, null, null, null)
+        );
 
         var properties = result.ToList();
         Assert.Equal(2, properties.Count);
@@ -214,10 +238,11 @@ public class PropertyService_GetPropertiesAsync_Tests
     public async Task GetPropertiesAsync_FilterByAgentId_ReturnsAssignedProperties()
     {
         var agentId = _testProperties[0].AgentId!.Value;
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(null, null, null, agentId, null, null, null, null, null));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(null, null, null, agentId, null, null, null, null, null)
+        );
 
         var properties = result.ToList();
         Assert.Equal(2, properties.Count);
@@ -227,20 +252,21 @@ public class PropertyService_GetPropertiesAsync_Tests
     [Fact]
     public async Task GetPropertiesAsync_MultipleFilters_CombinedCorrectly()
     {
-        _repoMock.Setup(r => r.GetAllAsync())
-            .ReturnsAsync(_testProperties);
+        _repoMock.Setup(r => r.GetAllAsync()).ReturnsAsync(_testProperties);
 
-        var result = await _service.GetPropertiesAsync(new PropertyFilterDto(
-            ListingType.Rental,
-            "Available",
-            null,
-            null,
-            null,
-            null,
-            null,
-            "Seattle",
-            null
-        ));
+        var result = await _service.GetPropertiesAsync(
+            new PropertyFilterDto(
+                ListingType.Rental,
+                "Available",
+                null,
+                null,
+                null,
+                null,
+                null,
+                "Seattle",
+                null
+            )
+        );
 
         var properties = result.ToList();
         Assert.Single(properties);
