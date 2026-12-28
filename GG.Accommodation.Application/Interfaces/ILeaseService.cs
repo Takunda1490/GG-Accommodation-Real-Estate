@@ -18,6 +18,7 @@ public interface ILeaseService
     );
     Task<(IEnumerable<LeaseDto> Items, int TotalCount)> GetLeasesPagedAsync(
         string? status,
+        string? search,
         int page,
         int pageSize
     );

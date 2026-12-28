@@ -29,17 +29,21 @@ public class LeasesController : ControllerBase
         return Ok(leases);
     }
 
-    // GET: api/leases/paged?page=1&pageSize=20&status=
-    // Paged + status-filtered lease listing. Admin only — same as GetLeases.
-    [HttpGet("paged")]
+        [HttpGet("paged")]
     [Authorize(Policy = "AdminOnly")]
     public async Task<ActionResult<PagedResult<LeaseDto>>> GetLeasesPaged(
         [FromQuery] string? status = null,
+        [FromQuery] string? search = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20
     )
     {
-        var (items, total) = await _leaseService.GetLeasesPagedAsync(status, page, pageSize);
+        var (items, total) = await _leaseService.GetLeasesPagedAsync(
+            status,
+            search,
+            page,
+            pageSize
+        );
         return Ok(new PagedResult<LeaseDto>(items, total, page, pageSize));
     }
 
@@ -118,7 +122,7 @@ public class LeasesController : ControllerBase
         }
     }
 
-        // PATCH: api/leases/{id}/status
+    // PATCH: api/leases/{id}/status
     // Admin changes a lease's status. Valid: Active, Expired, Terminated.
     [HttpPatch("{id:guid}/status")]
     [Authorize(Policy = "AdminOnly")]

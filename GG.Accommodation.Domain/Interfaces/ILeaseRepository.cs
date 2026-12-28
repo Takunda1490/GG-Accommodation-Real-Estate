@@ -11,6 +11,15 @@ public interface ILeaseRepository
     Task<IEnumerable<Lease>> GetByTenantAsync(Guid tenantId);
     Task<IEnumerable<Lease>> GetByLandlordAsync(Guid landlordId);
     Task<IEnumerable<Lease>> GetByPropertyAsync(Guid propertyId);
+    Task<(IEnumerable<Lease> Items, int TotalCount)> GetFilteredAsync(
+        string? status = null,
+        Guid? tenantId = null,
+        Guid? landlordId = null,
+        Guid? agentId = null,
+        string? search = null,
+        int page = 1,
+        int pageSize = 20
+    );
     Task AddAsync(Lease lease);
     Task UpdateAsync(Lease lease);
     Task DeleteAsync(Guid id);
@@ -20,12 +29,5 @@ public interface ILeaseRepository
 
     // Newest active leases for the dashboard "Active Leases" list.
     Task<IEnumerable<Lease>> GetRecentActiveAsync(int take = 5);
-    Task<(IEnumerable<Lease> Items, int TotalCount)> GetFilteredAsync(
-        string? status = null,
-        Guid? tenantId = null,
-        Guid? landlordId = null,
-        Guid? agentId = null,
-        int page = 1,
-        int pageSize = 20
-    );
+
 }
