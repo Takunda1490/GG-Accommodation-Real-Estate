@@ -21,7 +21,7 @@ public interface IPropertyService
     );
     Task UpdatePropertyAsync(
         Guid id,
-        CreateRentalPropertyDto dto,
+        UpdatePropertyDto dto,
         Guid currentUserId,
         string currentUserRole
     );
@@ -39,10 +39,6 @@ public interface IPropertyService
         Guid currentUserId,
         string currentUserRole
     );
-
-    // Paged, filtered listing for the public Browse page (and any other
-    // consumer that wants a PagedResult envelope). Returns Items (page) and
-    // TotalCount (pre-paging) so the caller can render a pager.
     Task<(IEnumerable<PropertyDto> Items, int TotalCount)> GetPropertiesPagedAsync(
         ListingType? listingType,
         string? status,

@@ -19,7 +19,10 @@ public record PropertyDto(
     Guid? AgentId,
     IReadOnlyList<PropertyImageDto> Images,
     bool IsPaywalled,
-    decimal AccessFee
+    decimal AccessFee,
+    decimal MonthlyRent = 0,
+    decimal SecurityDeposit = 0,
+    decimal ListPrice = 0
 );
 
 // --- Property image DTO ---

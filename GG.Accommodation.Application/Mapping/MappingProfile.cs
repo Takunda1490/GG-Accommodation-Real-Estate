@@ -15,16 +15,24 @@ public class MappingProfile : Profile
         CreateMap<Address, AddressDto>();
         CreateMap<Money, MoneyDto>();
         CreateMap<PropertyImage, PropertyImageDto>();
-
-        // Map Property -> PropertyDto
         CreateMap<Property, PropertyDto>()
             .ForMember(d => d.Address, o => o.MapFrom(s => s.Address))
             .ForMember(d => d.Price, o => o.MapFrom(s => s.Price))
             .ForMember(d => d.Images, o => o.MapFrom(s => s.Images.OrderBy(i => i.SortOrder)))
             .ForMember(d => d.IsPaywalled, o => o.MapFrom(s => s.IsPaywalled))
-            .ForMember(d => d.AccessFee, o => o.MapFrom(s => s.AccessFee));
-
-                // Map Lease -> LeaseDto
+            .ForMember(d => d.AccessFee, o => o.MapFrom(s => s.AccessFee))
+            .ForMember(
+                d => d.MonthlyRent,
+                o => o.MapFrom(s => s is RentalProperty ? ((RentalProperty)s).MonthlyRent : 0)
+            )
+            .ForMember(
+                d => d.SecurityDeposit,
+                o => o.MapFrom(s => s is RentalProperty ? ((RentalProperty)s).SecurityDeposit : 0)
+            )
+            .ForMember(
+                d => d.ListPrice,
+                o => o.MapFrom(s => s is SalesProperty ? ((SalesProperty)s).ListPrice : 0)
+            );
         CreateMap<Lease, LeaseDto>()
             .ForMember(d => d.MonthlyRent, o => o.MapFrom(s => s.MonthlyRent))
             .ForMember(d => d.SecurityDeposit, o => o.MapFrom(s => s.SecurityDeposit))
@@ -45,8 +53,6 @@ public class MappingProfile : Profile
                 o => o.MapFrom(s => s.Agent != null ? s.Agent.FullName : null)
             );
 
-        // Map Payment -> PaymentDto
-                // Map Payment -> PaymentDto
         CreateMap<Payment, PaymentDto>()
             .ForMember(d => d.Amount, o => o.MapFrom(s => s.Amount.Amount))
             .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString()))
@@ -63,25 +69,15 @@ public class MappingProfile : Profile
                 d => d.PropertyTitle,
                 o =>
                     o.MapFrom(s =>
-                        s.Lease != null && s.Lease.Property != null
-                            ? s.Lease.Property.Title
-                            : null
+                        s.Lease != null && s.Lease.Property != null ? s.Lease.Property.Title : null
                     )
             );
 
-                // Map User -> UserDto
-        CreateMap<User, UserDto>()
-            .ForMember(d => d.Role, o => o.MapFrom(s => s.Role.ToString()));
+        
+        CreateMap<User, UserDto>().ForMember(d => d.Role, o => o.MapFrom(s => s.Role.ToString()));
 
-        // Map Notification -> NotificationDto
-        // Convention maps Id/UserId/Type/Title/Message/IsRead/ReadAt/
-        // RelatedEntityId/RelatedEntityType/CreatedAt. The two new name
-        // fields come from the User nav when included — null otherwise.
         CreateMap<Notification, NotificationDto>()
-            .ForMember(
-                d => d.UserEmail,
-                o => o.MapFrom(s => s.User != null ? s.User.Email : null)
-            )
+            .ForMember(d => d.UserEmail, o => o.MapFrom(s => s.User != null ? s.User.Email : null))
             .ForMember(
                 d => d.UserName,
                 o => o.MapFrom(s => s.User != null ? s.User.FullName : null)

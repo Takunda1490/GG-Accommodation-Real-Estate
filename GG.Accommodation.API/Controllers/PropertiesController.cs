@@ -151,10 +151,11 @@ public class PropertiesController : ControllerBase
     }
 
     // PUT: api/properties/{id}
-    // Updates an existing property. Requires LandlordOrAgentOrAdmin role.
+    // Updates an existing property — rental or sales. Unified DTO carries. both rental-only (MonthlyRent, SecurityDeposit) and sales-only(ListPrice) fields; the service dispatches based on the entity type.Requires LandlordOrAgentOrAdmin role.
+
     [HttpPut("{id:guid}")]
     [Authorize(Policy = "LandlordOrAgentOrAdmin")]
-    public async Task<IActionResult> UpdateProperty(Guid id, [FromBody] CreateRentalPropertyDto dto)
+    public async Task<IActionResult> UpdateProperty(Guid id, [FromBody] UpdatePropertyDto dto)
     {
         var userId = User.GetUserId();
         var userRole = User.GetAppRole();

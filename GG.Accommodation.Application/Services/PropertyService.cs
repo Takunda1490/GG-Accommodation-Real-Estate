@@ -56,7 +56,7 @@ public class PropertyService : IPropertyService
     }
 
     // Returns a single property by ID mapped to DTO
-        public async Task<(IEnumerable<PropertyDto> Items, int TotalCount)> GetPropertiesPagedAsync(
+    public async Task<(IEnumerable<PropertyDto> Items, int TotalCount)> GetPropertiesPagedAsync(
         ListingType? listingType,
         string? status,
         Guid? landlordId,
@@ -66,7 +66,8 @@ public class PropertyService : IPropertyService
         string? location,
         string? search,
         int page,
-        int pageSize)
+        int pageSize
+    )
     {
         var (items, total) = await _propertyRepository.GetFilteredAsync(
             listingType: listingType,
@@ -170,7 +171,7 @@ public class PropertyService : IPropertyService
     // Updates an existing property (only owner, assigned agent, or admin)
     public async Task UpdatePropertyAsync(
         Guid id,
-        CreateRentalPropertyDto dto,
+        UpdatePropertyDto dto,
         Guid currentUserId,
         string currentUserRole
     )
@@ -189,7 +190,7 @@ public class PropertyService : IPropertyService
                 "You can only update properties you own or are assigned to."
             );
 
-                property.UpdateDetails(
+        property.UpdateDetails(
             dto.Title,
             dto.Description,
             new Address(
@@ -204,11 +205,20 @@ public class PropertyService : IPropertyService
             dto.SquareFeet
         );
 
-        // Apply paywall changes — the DTO carries IsPaywalled + AccessFee
-        // (added for the paywall feature on create) but UpdatePropertyAsync
-        // never applied them. SetPaywall handles the isPaywalled=false case
-        // by zeroing AccessFee.
+        // Apply paywall changes
         property.SetPaywall(dto.IsPaywalled, dto.AccessFee);
+
+        // Dispatch to subclass-specific field updates — UpdateDetails only
+        // touches base Property fields. Without this, sales ListPrice and
+        // rental MonthlyRent/SecurityDeposit could never be changed via PUT.
+        if (property is RentalProperty rental)
+        {
+            rental.UpdateRentalTerms(dto.MonthlyRent, dto.SecurityDeposit);
+        }
+        else if (property is SalesProperty sales)
+        {
+            sales.UpdateListPrice(dto.ListPrice);
+        }
 
         await _propertyRepository.UpdateAsync(property);
     }
@@ -232,7 +242,7 @@ public class PropertyService : IPropertyService
         await _propertyRepository.DeleteAsync(id);
     }
 
-        public async Task ChangeStatusAsync(
+    public async Task ChangeStatusAsync(
         Guid id,
         PropertyStatus newStatus,
         Guid currentUserId,
