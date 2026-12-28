@@ -65,6 +65,8 @@ export default function DataTable({
   const [internalQuery, setInternalQuery] = useState('');
   const [internalSort, setInternalSort] = useState({ key: null, dir: 'asc' });
   const [internalPage, setInternalPage] = useState(1);
+  const [serverSort, setServerSort] = useState({ key: null, dir: 'asc' });
+  const activeSort = serverSide ? serverSort : internalSort;
 
   // Server mode: parent's props are the source of truth.
   // Client mode: internal state as before.
@@ -110,30 +112,33 @@ export default function DataTable({
     : sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const handleQueryInput = (newQuery) => {
-    if (serverSide) {
-      onQueryChange?.({ query: newQuery, page: 1 });
-    } else {
+    if (serverSide)
+      onQueryChange?.({ query: newQuery, page: 1, sort: serverSort.key, dir: serverSort.dir });
+    else {
       setInternalQuery(newQuery);
       setInternalPage(1);
     }
   };
 
   const handlePageClick = (newPage) => {
-    if (serverSide) {
-      onQueryChange?.({ query, page: newPage });
-    } else {
-      setInternalPage(newPage);
-    }
+    if (serverSide)
+      onQueryChange?.({ query, page: newPage, sort: serverSort.key, dir: serverSort.dir });
+    else setInternalPage(newPage);
   };
 
   const toggleSort = (key) => {
-    if (serverSide) return;
+    if (serverSide) {
+      const dir = serverSort.key === key && serverSort.dir === 'asc' ? 'desc' : 'asc';
+      setServerSort({ key, dir });
+      onQueryChange?.({ query, page: 1, sort: key, dir });
+      return;
+    }
     setInternalSort((prev) =>
       prev.key === key ? { key, dir: prev.dir === 'asc' ? 'desc' : 'asc' } : { key, dir: 'asc' }
     );
   };
 
-  const isColumnSortable = (col) => Boolean(col.sortable) && !serverSide;
+  const isColumnSortable = (col) => Boolean(col.sortable);
 
   return (
     <div className="bg-white rounded-xl shadow border border-gray-200 overflow-hidden">
@@ -160,15 +165,13 @@ export default function DataTable({
               {columns.map((col) => (
                 <th
                   key={col.key}
-                  className={`px-4 py-3 text-xs font-medium text-gray-500 uppercase ${
-                    isColumnSortable(col) ? 'cursor-pointer select-none' : ''
-                  }`}
+                  className={`px-4 py-3 text-xs font-medium text-gray-500 uppercase ${isColumnSortable(col) ? 'cursor-pointer select-none' : ''}`}
                   onClick={isColumnSortable(col) ? () => toggleSort(col.key) : undefined}
                 >
                   <span className="inline-flex items-center gap-1">
                     {col.header}
-                    {isColumnSortable(col) && internalSort.key === col.key && (
-                      <span aria-hidden="true">{internalSort.dir === 'asc' ? '▲' : '▼'}</span>
+                    {isColumnSortable(col) && activeSort.key === col.key && (
+                      <span aria-hidden="true">{activeSort.dir === 'asc' ? '▲' : '▼'}</span>
                     )}
                   </span>
                 </th>

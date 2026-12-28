@@ -21,6 +21,7 @@ export default function AdminAllLeases() {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [sort, setSort] = useState({ key: null, dir: 'asc' });
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search), 250);
@@ -37,6 +38,8 @@ export default function AdminAllLeases() {
           pageSize: PAGE_SIZE,
           status: statusFilter,
           search: debouncedSearch,
+          sort: sort.key,
+          dir: sort.dir,
         });
         const data = await apiFetch(`/api/leases/paged${q}`, { signal });
         const items = data?.items ?? [];
@@ -216,8 +219,9 @@ export default function AdminAllLeases() {
         page={page}
         pageSize={PAGE_SIZE}
         query={search}
-        onQueryChange={({ query, page: nextPage }) => {
+        onQueryChange={({ query, page: nextPage, sort: sortKey, dir }) => {
           setSearch(query);
+          if (sortKey) setSort({ key: sortKey, dir });
           setPage(nextPage);
         }}
         search={{ placeholder: 'Search by tenant, property, landlord, agent' }}

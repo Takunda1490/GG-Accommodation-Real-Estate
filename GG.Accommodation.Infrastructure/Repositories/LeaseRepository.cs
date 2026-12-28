@@ -83,14 +83,16 @@ public class LeaseRepository : ILeaseRepository
         }
     }
 
-        public async Task<(IEnumerable<Lease> Items, int TotalCount)> GetFilteredAsync(
+    public async Task<(IEnumerable<Lease> Items, int TotalCount)> GetFilteredAsync(
         string? status = null,
         Guid? tenantId = null,
         Guid? landlordId = null,
         Guid? agentId = null,
         string? search = null,
         int page = 1,
-        int pageSize = 20
+        int pageSize = 20,
+        string? sort = null,
+        string? dir = null
     )
     {
         var query = WithNavs();
@@ -111,9 +113,13 @@ public class LeaseRepository : ILeaseRepository
         {
             var pattern = $"%{search.Trim()}%";
             query = query.Where(l =>
-                (l.Tenant != null
-                    && (EF.Functions.ILike(l.Tenant.FullName, pattern)
-                        || EF.Functions.ILike(l.Tenant.Email, pattern)))
+                (
+                    l.Tenant != null
+                    && (
+                        EF.Functions.ILike(l.Tenant.FullName, pattern)
+                        || EF.Functions.ILike(l.Tenant.Email, pattern)
+                    )
+                )
                 || (l.Property != null && EF.Functions.ILike(l.Property.Title, pattern))
                 || (l.Landlord != null && EF.Functions.ILike(l.Landlord.FullName, pattern))
                 || (l.Agent != null && EF.Functions.ILike(l.Agent.FullName, pattern))
@@ -121,8 +127,26 @@ public class LeaseRepository : ILeaseRepository
         }
 
         var total = await query.CountAsync();
-        var items = await query
-            .OrderByDescending(l => l.CreatedAt)
+
+        var desc = string.Equals(dir, "desc", StringComparison.OrdinalIgnoreCase);
+        IOrderedQueryable<Lease> ordered = sort switch
+        {
+            "status" => desc
+                ? query.OrderByDescending(l => l.Status)
+                : query.OrderBy(l => l.Status),
+            "startDate" => desc
+                ? query.OrderByDescending(l => l.StartDate)
+                : query.OrderBy(l => l.StartDate),
+            "tenant" => desc
+                ? query.OrderByDescending(l => l.Tenant != null ? l.Tenant.FullName : "")
+                : query.OrderBy(l => l.Tenant != null ? l.Tenant.FullName : ""),
+            "property" => desc
+                ? query.OrderByDescending(l => l.Property != null ? l.Property.Title : "")
+                : query.OrderBy(l => l.Property != null ? l.Property.Title : ""),
+            _ => desc ? query.OrderByDescending(l => l.CreatedAt) : query.OrderBy(l => l.CreatedAt),
+        };
+
+        var items = await ordered
             .Skip((Math.Max(page, 1) - 1) * pageSize)
             .Take(Math.Clamp(pageSize, 1, 100))
             .ToListAsync();

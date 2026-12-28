@@ -18,7 +18,9 @@ public interface ILeaseRepository
         Guid? agentId = null,
         string? search = null,
         int page = 1,
-        int pageSize = 20
+        int pageSize = 20,
+        string? sort = null,
+        string? dir = null
     );
     Task AddAsync(Lease lease);
     Task UpdateAsync(Lease lease);
@@ -29,5 +31,4 @@ public interface ILeaseRepository
 
     // Newest active leases for the dashboard "Active Leases" list.
     Task<IEnumerable<Lease>> GetRecentActiveAsync(int take = 5);
-
 }

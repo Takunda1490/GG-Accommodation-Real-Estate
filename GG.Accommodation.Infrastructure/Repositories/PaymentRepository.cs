@@ -54,22 +54,24 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<IEnumerable<Payment>> GetOverduePaymentsAsync(DateTime asOfDate)
     {
-                return await _context
+        return await _context
             .Payments.Include(p => p.Tenant)
             .Include(p => p.Lease)
-            .ThenInclude(l => l.Property)
+                .ThenInclude(l => l.Property)
             .Where(p => p.Status == PaymentStatus.Pending && p.DueDate < asOfDate)
             .OrderBy(p => p.DueDate)
             .ToListAsync();
     }
 
-        public async Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
+    public async Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
         PaymentStatus? status,
         Guid? tenantId,
         Guid? leaseId,
         string? search,
         int page,
-        int pageSize
+        int pageSize,
+        string? sort = null,
+        string? dir = null
     )
     {
         var query = _context
@@ -83,7 +85,7 @@ public class PaymentRepository : IPaymentRepository
             query = query.Where(p => p.Status == status.Value);
         if (tenantId.HasValue)
             query = query.Where(p => p.TenantId == tenantId.Value);
-                if (leaseId.HasValue)
+        if (leaseId.HasValue)
             query = query.Where(p => p.LeaseId == leaseId.Value);
 
         if (!string.IsNullOrWhiteSpace(search))
@@ -94,15 +96,39 @@ public class PaymentRepository : IPaymentRepository
                 || (p.TransactionId != null && EF.Functions.ILike(p.TransactionId, pattern))
                 || (p.Tenant != null && EF.Functions.ILike(p.Tenant.FullName, pattern))
                 || (p.Tenant != null && EF.Functions.ILike(p.Tenant.Email, pattern))
-                || (p.Lease != null
+                || (
+                    p.Lease != null
                     && p.Lease.Property != null
-                    && EF.Functions.ILike(p.Lease.Property.Title, pattern))
+                    && EF.Functions.ILike(p.Lease.Property.Title, pattern)
+                )
             );
         }
 
         var total = await query.CountAsync();
-        var items = await query
-            .OrderByDescending(p => p.DueDate)
+
+        var desc = string.Equals(dir, "desc", StringComparison.OrdinalIgnoreCase);
+        IOrderedQueryable<Payment> ordered = sort switch
+        {
+            "amount" => desc
+                ? query.OrderByDescending(p => p.Amount.Amount)
+                : query.OrderBy(p => p.Amount.Amount),
+            "period" => desc
+                ? query.OrderByDescending(p => p.Period)
+                : query.OrderBy(p => p.Period),
+            "tenant" => desc
+                ? query.OrderByDescending(p => p.Tenant != null ? p.Tenant.FullName : "")
+                : query.OrderBy(p => p.Tenant != null ? p.Tenant.FullName : ""),
+            "property" => desc
+                ? query.OrderByDescending(p =>
+                    p.Lease != null && p.Lease.Property != null ? p.Lease.Property.Title : ""
+                )
+                : query.OrderBy(p =>
+                    p.Lease != null && p.Lease.Property != null ? p.Lease.Property.Title : ""
+                ),
+            _ => desc ? query.OrderByDescending(p => p.DueDate) : query.OrderBy(p => p.DueDate),
+        };
+
+        var items = await ordered
             .Skip((Math.Max(page, 1) - 1) * pageSize)
             .Take(Math.Clamp(pageSize, 1, 100))
             .ToListAsync();

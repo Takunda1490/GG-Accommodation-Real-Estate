@@ -10,7 +10,9 @@ public interface IPaymentService
         string? search,
         int page,
         int pageSize,
-        string currentUserRole
+        string currentUserRole,
+        string? sort = null,
+        string? dir = null
     );
     Task<decimal> GetTotalPaidAsync();
     Task<Dictionary<string, int>> GetStatusCountsAsync();

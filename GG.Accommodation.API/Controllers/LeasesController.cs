@@ -29,20 +29,24 @@ public class LeasesController : ControllerBase
         return Ok(leases);
     }
 
-        [HttpGet("paged")]
+    [HttpGet("paged")]
     [Authorize(Policy = "AdminOnly")]
     public async Task<ActionResult<PagedResult<LeaseDto>>> GetLeasesPaged(
         [FromQuery] string? status = null,
         [FromQuery] string? search = null,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? sort = null,
+        [FromQuery] string? dir = null
     )
     {
         var (items, total) = await _leaseService.GetLeasesPagedAsync(
             status,
             search,
             page,
-            pageSize
+            pageSize,
+            sort,
+            dir
         );
         return Ok(new PagedResult<LeaseDto>(items, total, page, pageSize));
     }

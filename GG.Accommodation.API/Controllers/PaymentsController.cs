@@ -43,7 +43,9 @@ public class PaymentsController : ControllerBase
         [FromQuery] string? status = null,
         [FromQuery] string? search = null,
         [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? sort = null,
+        [FromQuery] string? dir = null
     )
     {
         var userRole = User.GetAppRole();
@@ -54,7 +56,9 @@ public class PaymentsController : ControllerBase
                 search,
                 page,
                 pageSize,
-                userRole
+                userRole,
+                sort,
+                dir
             );
             return Ok(
                 new

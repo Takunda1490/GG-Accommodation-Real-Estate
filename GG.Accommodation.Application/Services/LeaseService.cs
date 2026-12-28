@@ -109,14 +109,18 @@ public class LeaseService : ILeaseService
         string? status,
         string? search,
         int page,
-        int pageSize
+        int pageSize,
+        string? sort = null,
+        string? dir = null
     )
     {
         var (items, total) = await _leaseRepository.GetFilteredAsync(
             status: status,
             search: search,
             page: page,
-            pageSize: pageSize
+            pageSize: pageSize,
+            sort: sort,
+            dir: dir
         );
         return (items.Select(_mapper.Map<LeaseDto>), total);
     }
@@ -152,5 +156,4 @@ public class LeaseService : ILeaseService
         await _leaseRepository.UpdateAsync(lease);
         return true;
     }
-
 }

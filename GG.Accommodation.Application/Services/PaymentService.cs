@@ -34,7 +34,9 @@ public class PaymentService : IPaymentService
         string? search,
         int page,
         int pageSize,
-        string currentUserRole
+        string currentUserRole,
+        string? sort = null,
+        string? dir = null
     )
     {
         if (currentUserRole != "Admin")
@@ -54,7 +56,9 @@ public class PaymentService : IPaymentService
             null,
             search,
             page,
-            pageSize
+            pageSize,
+            sort,
+            dir
         );
         return (_mapper.Map<IEnumerable<PaymentDto>>(items), total);
     }

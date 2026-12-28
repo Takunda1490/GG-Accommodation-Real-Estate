@@ -20,6 +20,8 @@ public interface ILeaseService
         string? status,
         string? search,
         int page,
-        int pageSize
+        int pageSize,
+        string? sort = null,
+        string? dir = null
     );
 }
