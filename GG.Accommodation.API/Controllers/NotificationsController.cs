@@ -148,4 +148,31 @@ public class NotificationsController : ControllerBase
             return BadRequest(ex.Message);
         }
     }
+
+        // GET: api/notifications/all?userId=&page=1&pageSize=20
+    // Admin paged listing of notifications across all users.
+    [HttpGet("all")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<ActionResult<PagedResult<NotificationDto>>> GetAll(
+        [FromQuery] Guid? userId = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20
+    )
+    {
+        var role = User.GetAppRole();
+        try
+        {
+            var (items, total) = await _notificationService.GetAllPagedAsync(
+                userId,
+                page,
+                pageSize,
+                role
+            );
+            return Ok(new PagedResult<NotificationDto>(items, total, page, pageSize));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
 }

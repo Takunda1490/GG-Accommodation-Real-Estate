@@ -159,4 +159,18 @@ public class NotificationService : GG.Accommodation.Application.Interfaces.INoti
         await _notificationRepository.AddManyAsync(notifications);
         return notifications.Count;
     }
+
+    public async Task<(IEnumerable<NotificationDto> Items, int TotalCount)> GetAllPagedAsync(
+        Guid? userId,
+        int page,
+        int pageSize,
+        string currentUserRole
+    )
+    {
+        if (currentUserRole != "Admin")
+            throw new UnauthorizedAccessException("Only admins can list all notifications.");
+
+        var (items, total) = await _notificationRepository.GetAllPagedAsync(userId, page, pageSize);
+        return (_mapper.Map<IEnumerable<NotificationDto>>(items), total);
+    }
 }
