@@ -29,4 +29,12 @@ public interface INotificationService
     );
     Task<bool> MarkAsReadAsync(Guid notificationId, Guid userId);
     Task<int> MarkAllAsReadAsync(Guid userId);
+
+    Task<int> BroadcastAsync(
+        Guid senderId,
+        string title,
+        string message,
+        string? type,
+        string? roleFilter
+    );
 }
