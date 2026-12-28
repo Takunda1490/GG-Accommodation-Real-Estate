@@ -196,6 +196,42 @@ public class PropertiesController : ControllerBase
         }
     }
 
+    // PATCH: api/properties/{id}/status
+    // Changes a property's status. Valid: Available, Sold, Rented, Pending.
+    [HttpPatch("{id:guid}/status")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
+    public async Task<IActionResult> ChangePropertyStatus(
+        Guid id,
+        [FromBody] SetPropertyStatusRequest request
+    )
+    {
+        if (
+            !Enum.TryParse<PropertyStatus>(request.Status, ignoreCase: true, out var newStatus)
+            || !Enum.IsDefined(newStatus)
+        )
+        {
+            return BadRequest(
+                $"Invalid status '{request.Status}'. Valid: Available, Sold, Rented, Pending."
+            );
+        }
+
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            await _propertyService.ChangeStatusAsync(id, newStatus, userId, userRole);
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
     // POST: api/properties/{id}/images
     // Uploads an image for a property via ImageKit. Requires LandLordAgentOrAdmin role.
     [HttpPost("{id:guid}/images")]

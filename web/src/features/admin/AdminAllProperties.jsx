@@ -9,6 +9,7 @@ import ConfirmDialog from './ConfirmDialog';
 
 const PAGE_SIZE = 20;
 const STATUSES = ['', 'Available', 'Pending', 'Rented', 'Sold'];
+const EDITABLE_STATUSES = ['Available', 'Pending', 'Rented', 'Sold'];
 
 export default function AdminAllProperties() {
   const { success, error: toastError } = useToast();
@@ -20,6 +21,7 @@ export default function AdminAllProperties() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [pendingStatus, setPendingStatus] = useState(null); // { id, newStatus, title }
 
   const fetchProperties = useCallback(
     async ({ signal } = {}) => {
@@ -53,7 +55,7 @@ export default function AdminAllProperties() {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [page, statusFilter, toastError],
+    [page, statusFilter, toastError]
   );
 
   useEffect(() => {
@@ -73,6 +75,29 @@ export default function AdminAllProperties() {
     }
   };
 
+    const applyStatus = async (id, newStatus) => {
+      setPendingStatus(null);
+      try {
+        await apiFetch(`/api/properties/${id}/status`, {
+          method: 'PATCH',
+          body: { status: newStatus },
+        });
+        success(`Property marked ${newStatus}`);
+        await fetchProperties();
+      } catch (err) {
+        toastError(err.message || 'Failed to change status');
+      }
+    };
+
+    const handleStatusChange = (p, newStatus) => {
+      if (newStatus === p.status) return;
+      setPendingStatus({
+        id: p.id,
+        newStatus,
+        title: p.title,
+      });
+    };
+
   const columns = [
     {
       key: 'title',
@@ -82,14 +107,25 @@ export default function AdminAllProperties() {
     {
       key: 'propertyType',
       header: 'Type',
-      render: (p) => (
-        <span className="text-gray-600 capitalize">{p.listingType}</span>
-      ),
+      render: (p) => <span className="text-gray-600 capitalize">{p.listingType}</span>,
     },
     {
       key: 'status',
       header: 'Status',
-      render: (p) => <StatusBadge status={p.status} />,
+      render: (p) => (
+        <select
+          value={p.status}
+          onChange={(e) => handleStatusChange(p, e.target.value)}
+          aria-label={`Status for ${p.title}`}
+          className="px-2 py-1 text-xs bg-gray-100 border border-gray-300 rounded focus:ring-2 focus:ring-accent outline-none"
+        >
+          {EDITABLE_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+      ),
     },
     {
       key: 'price',
@@ -156,10 +192,7 @@ export default function AdminAllProperties() {
         <PageHeader title="All Properties" />
         <div className="bg-white rounded-xl shadow border border-gray-200 p-8 text-center text-red-600">
           <p>{error}</p>
-          <button
-            onClick={() => fetchProperties()}
-            className="mt-4 text-accent underline"
-          >
+          <button onClick={() => fetchProperties()} className="mt-4 text-accent underline">
             Retry
           </button>
         </div>
@@ -169,10 +202,7 @@ export default function AdminAllProperties() {
 
   return (
     <div className="max-w-7xl mx-auto">
-      <PageHeader
-        title="All Properties"
-        subtitle={`Manage all listings (${total} total).`}
-      />
+      <PageHeader title="All Properties" subtitle={`Manage all listings (${total} total).`} />
 
       <DataTable
         serverSide
@@ -192,13 +222,25 @@ export default function AdminAllProperties() {
         title="Delete property"
         danger
         message={
-          pendingDelete
-            ? `Permanently delete "${pendingDelete.title}"? This cannot be undone.`
-            : ''
+          pendingDelete ? `Permanently delete "${pendingDelete.title}"? This cannot be undone.` : ''
         }
         confirmLabel="Delete"
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => pendingDelete && applyDelete(pendingDelete.id)}
+      />
+
+      <ConfirmDialog
+        open={!!pendingStatus}
+        title="Change property status"
+        message={
+          pendingStatus
+            ? `Change status for "${pendingStatus.title}" to ${pendingStatus.newStatus}?`
+            : ''
+        }
+        confirmLabel="Change Status"
+        danger={pendingStatus?.newStatus === 'Sold'}
+        onCancel={() => setPendingStatus(null)}
+        onConfirm={() => pendingStatus && applyStatus(pendingStatus.id, pendingStatus.newStatus)}
       />
     </div>
   );

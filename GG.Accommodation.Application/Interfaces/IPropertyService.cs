@@ -9,12 +9,36 @@ public interface IPropertyService
     Task<IEnumerable<PropertyDto>> GetPropertiesAsync(PropertyFilterDto filter);
     Task<IEnumerable<PropertyDto>> GetMyPropertiesAsync(Guid currentUserId, string currentUserRole);
     Task<PropertyDto?> GetPropertyByIdAsync(Guid id);
-    Task<Guid> CreateRentalPropertyAsync(CreateRentalPropertyDto dto, Guid currentUserId, string currentUserRole);
-    Task<Guid> CreateSalesPropertyAsync(CreateSalesPropertyDto dto, Guid currentUserId, string currentUserRole);
-    Task UpdatePropertyAsync(Guid id, CreateRentalPropertyDto dto, Guid currentUserId, string currentUserRole);
+    Task<Guid> CreateRentalPropertyAsync(
+        CreateRentalPropertyDto dto,
+        Guid currentUserId,
+        string currentUserRole
+    );
+    Task<Guid> CreateSalesPropertyAsync(
+        CreateSalesPropertyDto dto,
+        Guid currentUserId,
+        string currentUserRole
+    );
+    Task UpdatePropertyAsync(
+        Guid id,
+        CreateRentalPropertyDto dto,
+        Guid currentUserId,
+        string currentUserRole
+    );
     Task DeletePropertyAsync(Guid id, Guid currentUserId, string currentUserRole);
-    Task AddImageAsync(Guid propertyId, string imageUrl, string imageKitFileId, Guid currentUserId, string currentUserRole);
-    Task RemoveImageAsync(Guid propertyId, Guid imageId, Guid currentUserId, string currentUserRole);
+    Task AddImageAsync(
+        Guid propertyId,
+        string imageUrl,
+        string imageKitFileId,
+        Guid currentUserId,
+        string currentUserRole
+    );
+    Task RemoveImageAsync(
+        Guid propertyId,
+        Guid imageId,
+        Guid currentUserId,
+        string currentUserRole
+    );
 
     // Paged, filtered listing for the public Browse page (and any other
     // consumer that wants a PagedResult envelope). Returns Items (page) and
@@ -29,5 +53,12 @@ public interface IPropertyService
         string? location,
         string? search,
         int page,
-        int pageSize);
+        int pageSize
+    );
+    Task ChangeStatusAsync(
+        Guid id,
+        PropertyStatus newStatus,
+        Guid currentUserId,
+        string currentUserRole
+    );
 }
