@@ -63,10 +63,11 @@ public class PaymentRepository : IPaymentRepository
             .ToListAsync();
     }
 
-    public async Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
+        public async Task<(IEnumerable<Payment> Items, int TotalCount)> GetAllPagedAsync(
         PaymentStatus? status,
         Guid? tenantId,
         Guid? leaseId,
+        string? search,
         int page,
         int pageSize
     )
@@ -82,8 +83,22 @@ public class PaymentRepository : IPaymentRepository
             query = query.Where(p => p.Status == status.Value);
         if (tenantId.HasValue)
             query = query.Where(p => p.TenantId == tenantId.Value);
-        if (leaseId.HasValue)
+                if (leaseId.HasValue)
             query = query.Where(p => p.LeaseId == leaseId.Value);
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var pattern = $"%{search.Trim()}%";
+            query = query.Where(p =>
+                EF.Functions.ILike(p.Period, pattern)
+                || (p.TransactionId != null && EF.Functions.ILike(p.TransactionId, pattern))
+                || (p.Tenant != null && EF.Functions.ILike(p.Tenant.FullName, pattern))
+                || (p.Tenant != null && EF.Functions.ILike(p.Tenant.Email, pattern))
+                || (p.Lease != null
+                    && p.Lease.Property != null
+                    && EF.Functions.ILike(p.Lease.Property.Title, pattern))
+            );
+        }
 
         var total = await query.CountAsync();
         var items = await query

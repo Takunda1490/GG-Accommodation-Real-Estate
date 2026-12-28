@@ -22,7 +22,7 @@ public class PaymentsController : ControllerBase
     [Authorize(Policy = "TenantOrAdmin")]
     public async Task<ActionResult<IEnumerable<PaymentDto>>> GetMyPayments()
     {
-                var userId = User.GetUserId();
+        var userId = User.GetUserId();
         var userRole = User.GetAppRole();
         try
         {
@@ -35,21 +35,23 @@ public class PaymentsController : ControllerBase
         }
     }
 
-    // GET: api/payments?status=Pending&page=1&pageSize=20
+    // GET: api/payments?status=Pending&search=&page=1&pageSize=20
     // Returns a paged list of all payments. Admin only.
     [HttpGet]
     [Authorize(Policy = "AdminOnly")]
     public async Task<ActionResult<object>> GetAllPayments(
         [FromQuery] string? status = null,
+        [FromQuery] string? search = null,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20
     )
     {
-                var userRole = User.GetAppRole();
+        var userRole = User.GetAppRole();
         try
         {
             var (items, total) = await _paymentService.GetAllPaymentsAsync(
                 status,
+                search,
                 page,
                 pageSize,
                 userRole
