@@ -1,9 +1,9 @@
+using AutoMapper;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Domain.ValueObjects;
-using AutoMapper;
 using Moq;
 using Xunit;
 
@@ -32,7 +32,7 @@ public class PaymentService_GetMyPaymentsAsync_Tests
                 .ForMember(d => d.Period, o => o.MapFrom(s => s.Period));
         });
         _mapper = config.CreateMapper();
-        _service = new PaymentService(_repoMock.Object, _mapper);
+        _service = new PaymentService(_repoMock.Object, _mapper, Mock.Of<IPaynowService>());
     }
 
     [Fact]
@@ -49,8 +49,7 @@ public class PaymentService_GetMyPaymentsAsync_Tests
         );
         payment.MarkAsPaid("txn_123", "Credit Card");
 
-        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId))
-            .ReturnsAsync(new[] { payment });
+        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId)).ReturnsAsync(new[] { payment });
 
         var result = await _service.GetMyPaymentsAsync(tenantId, "Tenant");
 
@@ -67,8 +66,7 @@ public class PaymentService_GetMyPaymentsAsync_Tests
     public async Task GetMyPaymentsAsync_AdminRole_ReturnsPayments()
     {
         var tenantId = Guid.NewGuid();
-        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId))
-            .ReturnsAsync([]);
+        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId)).ReturnsAsync([]);
 
         var result = await _service.GetMyPaymentsAsync(tenantId, "Admin");
 
@@ -80,8 +78,9 @@ public class PaymentService_GetMyPaymentsAsync_Tests
     {
         var tenantId = Guid.NewGuid();
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => _service.GetMyPaymentsAsync(tenantId, "Landlord"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _service.GetMyPaymentsAsync(tenantId, "Landlord")
+        );
     }
 
     [Fact]
@@ -89,8 +88,9 @@ public class PaymentService_GetMyPaymentsAsync_Tests
     {
         var tenantId = Guid.NewGuid();
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => _service.GetMyPaymentsAsync(tenantId, "Agent"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _service.GetMyPaymentsAsync(tenantId, "Agent")
+        );
     }
 
     [Fact]
@@ -98,8 +98,9 @@ public class PaymentService_GetMyPaymentsAsync_Tests
     {
         var tenantId = Guid.NewGuid();
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => _service.GetMyPaymentsAsync(tenantId, "InvalidRole"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _service.GetMyPaymentsAsync(tenantId, "InvalidRole")
+        );
     }
 
     [Fact]
@@ -111,20 +112,31 @@ public class PaymentService_GetMyPaymentsAsync_Tests
 
         var payments = new[]
         {
-            new Payment(leaseId1, tenantId, new Money(2400m, "USD"), DateTime.UtcNow.AddDays(-10), "2026-11"),
-            new Payment(leaseId2, tenantId, new Money(2400m, "USD"), DateTime.UtcNow.AddDays(5), "2026-12")
+            new Payment(
+                leaseId1,
+                tenantId,
+                new Money(2400m, "USD"),
+                DateTime.UtcNow.AddDays(-10),
+                "2026-11"
+            ),
+            new Payment(
+                leaseId2,
+                tenantId,
+                new Money(2400m, "USD"),
+                DateTime.UtcNow.AddDays(5),
+                "2026-12"
+            ),
         };
         payments[0].MarkAsPaid("txn_001", "Bank Transfer");
         payments[1].MarkAsFailed("Insufficient funds");
 
-        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId))
-            .ReturnsAsync(payments);
+        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId)).ReturnsAsync(payments);
 
         var result = await _service.GetMyPaymentsAsync(tenantId, "Tenant");
 
         var paymentDtos = result.ToList();
         Assert.Equal(2, paymentDtos.Count);
-        
+
         var paid = paymentDtos.First(p => p.Period == "2026-11");
         Assert.Equal("Paid", paid.Status);
 
@@ -136,8 +148,7 @@ public class PaymentService_GetMyPaymentsAsync_Tests
     public async Task GetMyPaymentsAsync_EmptyRepository_ReturnsEmpty()
     {
         var tenantId = Guid.NewGuid();
-        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId))
-            .ReturnsAsync(Array.Empty<Payment>());
+        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId)).ReturnsAsync(Array.Empty<Payment>());
 
         var result = await _service.GetMyPaymentsAsync(tenantId, "Tenant");
 

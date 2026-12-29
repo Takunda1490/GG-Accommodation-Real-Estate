@@ -29,7 +29,11 @@ public class PaymentServiceTests
                 .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString()))
                 .ForMember(d => d.Period, o => o.MapFrom(s => s.Period));
         });
-        _service = new PaymentService(_repoMock.Object, config.CreateMapper());
+        _service = new PaymentService(
+            _repoMock.Object,
+            config.CreateMapper(),
+            Mock.Of<IPaynowService>()
+        );
     }
 
     [Fact]
@@ -46,8 +50,7 @@ public class PaymentServiceTests
             "2026-12"
         );
 
-        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId))
-            .ReturnsAsync(new[] { payment });
+        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId)).ReturnsAsync(new[] { payment });
 
         // Act
         var result = await _service.GetMyPaymentsAsync(tenantId, "Tenant");
@@ -63,8 +66,7 @@ public class PaymentServiceTests
     {
         // Arrange
         var tenantId = Guid.NewGuid();
-        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId))
-            .ReturnsAsync([]);
+        _repoMock.Setup(r => r.GetByTenantIdAsync(tenantId)).ReturnsAsync([]);
 
         // Act
         var result = await _service.GetMyPaymentsAsync(tenantId, "Admin");
@@ -80,7 +82,8 @@ public class PaymentServiceTests
         var tenantId = Guid.NewGuid();
 
         // Act & Assert
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => _service.GetMyPaymentsAsync(tenantId, "Landlord"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _service.GetMyPaymentsAsync(tenantId, "Landlord")
+        );
     }
 }
