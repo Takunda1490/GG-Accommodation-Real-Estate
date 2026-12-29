@@ -76,6 +76,50 @@ public class PaymentsController : ControllerBase
         }
     }
 
+    // PATCH: api/payments/{id}/mark-paid
+    [HttpPatch("{id:guid}/mark-paid")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> MarkPaid([FromBody] MarkPaymentPaidRequest request, Guid id)
+    {
+        var userRole = User.GetAppRole();
+        var ok = await _paymentService.MarkPaymentAsPaidAsync(
+            id,
+            request.TransactionId,
+            request.PaymentMethod,
+            userRole
+        );
+        if (!ok)
+            return NotFound();
+        return NoContent();
+    }
+
+    // PATCH: api/payments/{id}/refund
+    [HttpPatch("{id:guid}/refund")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> Refund([FromBody] RefundPaymentRequest request, Guid id)
+    {
+        var userRole = User.GetAppRole();
+        var ok = await _paymentService.MarkPaymentAsRefundedAsync(id, request.Notes, userRole);
+        if (!ok)
+            return NotFound();
+        return NoContent();
+    }
+
+    // PATCH: api/payments/{id}/mark-failed
+    [HttpPatch("{id:guid}/mark-failed")]
+    [Authorize(Policy = "AdminOnly")]
+    public async Task<IActionResult> MarkFailed(
+        [FromBody] MarkPaymentFailedRequest request,
+        Guid id
+    )
+    {
+        var userRole = User.GetAppRole();
+        var ok = await _paymentService.MarkPaymentAsFailedAsync(id, request.Notes, userRole);
+        if (!ok)
+            return NotFound();
+        return NoContent();
+    }
+
     // GET: api/payments/stats
     // Returns payment totals and per-status counts. Admin only.
     [HttpGet("stats")]

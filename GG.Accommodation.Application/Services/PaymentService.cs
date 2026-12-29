@@ -67,4 +67,52 @@ public class PaymentService : IPaymentService
 
     public async Task<Dictionary<string, int>> GetStatusCountsAsync() =>
         await _paymentRepository.GetStatusCountsAsync();
+
+    public async Task<bool> MarkPaymentAsPaidAsync(
+        Guid id,
+        string? transactionId,
+        string? paymentMethod,
+        string currentUserRole
+    )
+    {
+        if (currentUserRole != "Admin")
+            throw new UnauthorizedAccessException("Only admins can mark payments as paid.");
+        var payment = await _paymentRepository.GetByIdAsync(id);
+        if (payment == null)
+            return false;
+        payment.MarkAsPaid(
+            string.IsNullOrWhiteSpace(transactionId) ? $"ADMIN-{Guid.NewGuid():N}" : transactionId,
+            string.IsNullOrWhiteSpace(paymentMethod) ? "Admin-manual" : paymentMethod
+        );
+        _paymentRepository.Update(payment);
+        return true;
+    }
+
+    public async Task<bool> MarkPaymentAsRefundedAsync(
+        Guid id,
+        string? notes,
+        string currentUserRole
+    )
+    {
+        if (currentUserRole != "Admin")
+            throw new UnauthorizedAccessException("Only admins can refund payments.");
+        var payment = await _paymentRepository.GetByIdAsync(id);
+        if (payment == null)
+            return false;
+        payment.MarkAsRefunded(notes);
+        _paymentRepository.Update(payment);
+        return true;
+    }
+
+    public async Task<bool> MarkPaymentAsFailedAsync(Guid id, string? notes, string currentUserRole)
+    {
+        if (currentUserRole != "Admin")
+            throw new UnauthorizedAccessException("Only admins can mark payments as failed.");
+        var payment = await _paymentRepository.GetByIdAsync(id);
+        if (payment == null)
+            return false;
+        payment.MarkAsFailed(notes);
+        _paymentRepository.Update(payment);
+        return true;
+    }
 }

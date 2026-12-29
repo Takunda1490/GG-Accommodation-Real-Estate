@@ -5,12 +5,15 @@ import PageHeader from './PageHeader';
 import StatCard from './StatCard';
 import DataTable from './DataTable';
 import StatusBadge from './StatusBadge';
+import ConfirmDialog from './ConfirmDialog';
 
 const STATUSES = ['All', 'Pending', 'Paid', 'Failed', 'Refunded', 'Overdue'];
 const PAGE_SIZE = 20;
 
 export default function AdminPayments() {
-  const { error: toastError } = useToast();
+  const { success, error: toastError } = useToast();
+  const [action, setAction] = useState(null); // { payment, type } or null
+  const openAction = (payment, type) => setAction({ payment, type });
 
   const [payments, setPayments] = useState([]);
   const [total, setTotal] = useState(0);
@@ -74,6 +77,56 @@ export default function AdminPayments() {
     },
     [page, statusFilter, debouncedSearch, toastError]
   );
+
+  const runAction = async () => {
+    if (!action) return;
+    const { payment, type } = action;
+    setAction(null);
+    try {
+      if (type === 'paid') {
+        await apiFetch(`/api/payments/${payment.id}/mark-paid`, {
+          method: 'PATCH',
+          body: { transactionId: `ADMIN-${Date.now()}`, paymentMethod: 'Admin-manual' },
+        });
+        success('Payment marked as paid');
+      } else if (type === 'refund') {
+        await apiFetch(`/api/payments/${payment.id}/refund`, {
+          method: 'PATCH',
+          body: { notes: 'Admin refund' },
+        });
+        success('Payment refunded');
+      } else {
+        await apiFetch(`/api/payments/${payment.id}/mark-failed`, {
+          method: 'PATCH',
+          body: { notes: 'Marked failed by admin' },
+        });
+        success('Payment marked as failed');
+      }
+      await fetchPayments();
+    } catch (err) {
+      toastError(err.message || 'Failed to update payment');
+    }
+  };
+
+  const actionMeta = action
+    ? action.type === 'paid'
+      ? {
+          title: 'Mark payment as paid',
+          message: `Mark payment ${action.payment.id.slice(0, 8)} as paid?`,
+          confirmLabel: 'Mark Paid',
+        }
+      : action.type === 'refund'
+        ? {
+            title: 'Refund payment',
+            message: `Refund payment ${action.payment.id.slice(0, 8)}?`,
+            confirmLabel: 'Refund',
+          }
+        : {
+            title: 'Mark payment as failed',
+            message: `Mark payment ${action.payment.id.slice(0, 8)} as failed?`,
+            confirmLabel: 'Mark Failed',
+          }
+    : null;
 
   useEffect(() => {
     fetchStats();
@@ -142,6 +195,48 @@ export default function AdminPayments() {
       header: 'Status',
       sortable: true,
       render: (p) => <StatusBadge status={p.status} />,
+    },
+    {
+      key: 'actions',
+      header: 'Actions',
+      render: (p) => {
+        const buttons = [];
+        if (p.status === 'Pending' || p.status === 'Failed')
+          buttons.push({
+            key: 'paid',
+            label: 'Mark Paid',
+            type: 'paid',
+            cls: 'bg-green-600 hover:bg-green-700',
+          });
+        if (p.status === 'Paid')
+          buttons.push({
+            key: 'refund',
+            label: 'Refund',
+            type: 'refund',
+            cls: 'bg-red-600 hover:bg-red-700',
+          });
+        if (p.status === 'Pending')
+          buttons.push({
+            key: 'failed',
+            label: 'Mark Failed',
+            type: 'failed',
+            cls: 'bg-amber-600 hover:bg-amber-700',
+          });
+        return (
+          <div className="flex gap-2 flex-wrap">
+            {buttons.map((b) => (
+              <button
+                key={b.key}
+                type="button"
+                onClick={() => openAction(p, b.type)}
+                className={`px-3 py-1 text-sm font-medium text-white rounded ${b.cls}`}
+              >
+                {b.label}
+              </button>
+            ))}
+          </div>
+        );
+      },
     },
     {
       key: 'paymentMethod',
@@ -228,6 +323,16 @@ export default function AdminPayments() {
         search={{ placeholder: 'Search by tenant, property, period, tx id' }}
         filter={filterNode}
         emptyText="No payments found."
+      />
+
+      <ConfirmDialog
+        open={!!action}
+        title={actionMeta?.title}
+        message={actionMeta?.message}
+        confirmLabel={actionMeta?.confirmLabel}
+        danger={action?.type === 'refund'}
+        onConfirm={runAction}
+        onCancel={() => setAction(null)}
       />
     </div>
   );

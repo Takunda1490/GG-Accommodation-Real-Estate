@@ -14,6 +14,14 @@ public interface IPaymentService
         string? sort = null,
         string? dir = null
     );
+    Task<bool> MarkPaymentAsPaidAsync(
+        Guid id,
+        string? transactionId,
+        string? paymentMethod,
+        string currentUserRole
+    );
+    Task<bool> MarkPaymentAsRefundedAsync(Guid id, string? notes, string currentUserRole);
+    Task<bool> MarkPaymentAsFailedAsync(Guid id, string? notes, string currentUserRole);
     Task<decimal> GetTotalPaidAsync();
     Task<Dictionary<string, int>> GetStatusCountsAsync();
 }
