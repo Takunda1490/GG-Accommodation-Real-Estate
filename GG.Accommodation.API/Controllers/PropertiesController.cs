@@ -233,6 +233,29 @@ public class PropertiesController : ControllerBase
         }
     }
 
+    // POST: api/properties/{id}/contact-agent
+    // Sends an inquiry email to the property's agent (or landlord if no
+    // agent is assigned). Requires AuthenticatedUser — any logged-in user
+    // can contact about any property.
+    [HttpPost("{id:guid}/contact-agent")]
+    [Authorize(Policy = "AuthenticatedUser")]
+    public async Task<IActionResult> ContactAgent(Guid id, [FromBody] ContactAgentDto dto)
+    {
+        try
+        {
+            await _propertyService.ContactAgentAsync(id, dto);
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
     // POST: api/properties/{id}/images
     // Uploads an image for a property via ImageKit. Requires LandLordAgentOrAdmin role.
     [HttpPost("{id:guid}/images")]
@@ -310,6 +333,30 @@ public class PropertiesController : ControllerBase
         {
             var properties = await _propertyService.GetMyPropertiesAsync(userId, userRole);
             return Ok(properties);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    [HttpPatch("{id:guid}/images/{imageId:guid}/primary")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
+    public async Task<IActionResult> SetPrimaryImage(Guid id, Guid imageId)
+    {
+        try
+        {
+            await _propertyService.SetPrimaryImageAsync(
+                id,
+                imageId,
+                User.GetUserId(),
+                User.GetAppRole()
+            );
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
         }
         catch (UnauthorizedAccessException)
         {

@@ -57,4 +57,15 @@ public interface IPropertyService
         Guid currentUserId,
         string currentUserRole
     );
+
+    // Sends a "contact agent" inquiry email to the property's agent (or
+    // landlord if no agent is assigned). The caller must be authenticated
+    // — the endpoint is AuthenticatedUser policy.
+    Task ContactAgentAsync(Guid propertyId, ContactAgentDto dto);
+    Task SetPrimaryImageAsync(
+        Guid propertyId,
+        Guid imageId,
+        Guid currentUserId,
+        string currentUserRole
+    );
 }

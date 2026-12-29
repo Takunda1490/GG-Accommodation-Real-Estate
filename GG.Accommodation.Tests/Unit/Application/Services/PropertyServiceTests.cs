@@ -34,7 +34,8 @@ public class PropertyServiceTests
             _propertyRepositoryMock.Object,
             _mapper,
             Mock.Of<IUserRepository>(),
-            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>()
+            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>(),
+            Mock.Of<IImageService>()
         );
         _landlordId = Guid.NewGuid();
     }

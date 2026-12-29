@@ -1,5 +1,6 @@
 using AutoMapper;
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
@@ -13,11 +14,23 @@ public class PropertyService : IPropertyService
 {
     private readonly IPropertyRepository _propertyRepository;
     private readonly IMapper _mapper;
+    private readonly IUserRepository _userRepository;
+    private readonly GG.Accommodation.Application.Interfaces.IEmailService _emailService;
+    private readonly IImageService _imageService;
 
-    public PropertyService(IPropertyRepository propertyRepository, IMapper mapper)
+    public PropertyService(
+        IPropertyRepository propertyRepository,
+        IMapper mapper,
+        IUserRepository userRepository,
+        GG.Accommodation.Application.Interfaces.IEmailService emailService,
+        IImageService imageService
+    )
     {
         _propertyRepository = propertyRepository;
         _mapper = mapper;
+        _userRepository = userRepository;
+        _emailService = emailService;
+        _imageService = imageService;
     }
 
     // Returns all properties with optional filtering applied
@@ -319,8 +332,11 @@ public class PropertyService : IPropertyService
                 "You can only remove images from properties you own or are assigned to."
             );
 
+        var image = property.Images.FirstOrDefault(i => i.Id == imageId);
         property.RemoveImage(imageId);
         await _propertyRepository.UpdateAsync(property);
+        if (image != null)
+            await _imageService.DeleteImageAsync(image.ImageUrl);
     }
 
     public async Task<IEnumerable<PropertyDto>> GetMyPropertiesAsync(
@@ -351,5 +367,95 @@ public class PropertyService : IPropertyService
         );
 
         return await GetPropertiesAsync(filter);
+    }
+
+    // Contact agent — sends an inquiry email to the property's agent (or
+    // landlord if no agent assigned).
+    public async Task ContactAgentAsync(Guid propertyId, ContactAgentDto dto)
+    {
+        if (
+            string.IsNullOrWhiteSpace(dto.Name)
+            || string.IsNullOrWhiteSpace(dto.Email)
+            || string.IsNullOrWhiteSpace(dto.Message)
+        )
+            throw new ArgumentException("Name, Email, and Message are required.");
+
+        var property = await _propertyRepository.GetByIdAsync(propertyId);
+        if (property == null)
+            throw new KeyNotFoundException("Property not found.");
+
+        // Determine recipient — agent if assigned, else landlord
+        var recipientId = property.AgentId ?? property.LandlordId;
+        if (recipientId == Guid.Empty)
+            throw new KeyNotFoundException("Property has no agent or landlord contact.");
+
+        var recipient = await _userRepository.GetByIdAsync(recipientId);
+        if (recipient == null)
+            throw new KeyNotFoundException("Property contact not found.");
+
+        var subject = $"New inquiry about '{property.Title}'";
+        var htmlBody = $"""
+            <h2 style="color: #1a1824;">New Inquiry</h2>
+            <p>You've received a new inquiry about your property <strong>{property.Title}</strong>.</p>
+            <table style="border-collapse: collapse; margin: 16px 0;">
+              <tr><td style="padding: 8px 16px 8px 0; color: #5a595c;">From:</td><td><strong>{dto.Name}</strong></td></tr>
+              <tr><td style="padding: 8px 16px 8px 0; color: #5a595c;">Email:</td><td><a href="mailto:{dto.Email}">{dto.Email}</a></td></tr>
+            </table>
+            <div style="background: #f5f4f0; padding: 16px; border-radius: 8px; margin: 16px 0;">
+              <p style="margin: 0; white-space: pre-wrap;">{dto.Message}</p>
+            </div>
+            <p style="color: #5a595c; font-size: 14px;">Reply directly to <a href="mailto:{dto.Email}">{dto.Email}</a></p>
+            """;
+        var textBody = $"""
+            New inquiry about {property.Title}
+
+            From: {dto.Name} <{dto.Email}>
+            Message: {dto.Message}
+
+            Reply directly to {dto.Email}.
+            """;
+
+        // Best-effort — if send fails, log via the email service impl (returns false).
+        // No exception — the user sees success either way (contact form UX).
+        await _emailService.SendEmailAsync(
+            recipient.Email,
+            recipient.FullName,
+            subject,
+            htmlBody,
+            textBody
+        );
+    }
+
+    public async Task SetPrimaryImageAsync(
+        Guid propertyId,
+        Guid imageId,
+        Guid currentUserId,
+        string currentUserRole
+    )
+    {
+        var property = await _propertyRepository.GetByIdAsync(propertyId);
+        if (property == null)
+            throw new KeyNotFoundException("Property not found.");
+
+        if (
+            currentUserRole != nameof(Role.Admin)
+            && property.LandlordId != currentUserId
+            && property.AgentId != currentUserId
+        )
+            throw new UnauthorizedAccessException(
+                "You can only set primary images on properties you own or are assigned to."
+            );
+
+        var target = property.Images.FirstOrDefault(i => i.Id == imageId);
+        if (target == null)
+            throw new KeyNotFoundException("Image not found.");
+
+        // Clear existing primary, then set the new one.
+        foreach (var img in property.Images)
+            if (img.IsPrimary)
+                img.SetPrimary(false);
+        target.SetPrimary(true);
+
+        await _propertyRepository.UpdateAsync(property);
     }
 }

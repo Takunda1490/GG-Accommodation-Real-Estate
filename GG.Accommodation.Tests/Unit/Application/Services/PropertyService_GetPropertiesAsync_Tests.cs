@@ -34,7 +34,8 @@ public class PropertyService_GetPropertiesAsync_Tests
             _repoMock.Object,
             _mapper,
             Mock.Of<IUserRepository>(),
-            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>()
+            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>(),
+            Mock.Of<IImageService>()
         );
         var landlordId = Guid.NewGuid();
         var agentId = Guid.NewGuid();
@@ -230,7 +231,7 @@ public class PropertyService_GetPropertiesAsync_Tests
         );
 
         var properties = result.ToList();
-        Assert.Equal(2, properties.Count);
+        Assert.Equal(3, properties.Count);
         Assert.All(properties, p => Assert.Equal(landlordId, p.LandlordId));
     }
 

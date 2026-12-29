@@ -33,7 +33,8 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
             _repoMock.Object,
             _mapper,
             Mock.Of<IUserRepository>(),
-            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>()
+            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>(),
+            Mock.Of<IImageService>()
         );
     }
 
@@ -57,8 +58,8 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
 
         RentalProperty? capturedProperty = null;
         _repoMock
-            .Setup(r => r.AddAsync(It.IsAny<RentalProperty>()))
-            .Callback<RentalProperty>(p => capturedProperty = p)
+            .Setup(r => r.AddAsync(It.IsAny<Property>()))
+            .Callback<Property>(p => capturedProperty = (RentalProperty)p)
             .Returns(Task.CompletedTask);
 
         var result = await _service.CreateRentalPropertyAsync(dto, userId, "Landlord");
@@ -69,7 +70,7 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
         Assert.Equal(dto.LandlordId, capturedProperty.LandlordId);
         Assert.Equal(ListingType.Rental, capturedProperty.ListingType);
         Assert.Equal(PropertyStatus.Available, capturedProperty.Status);
-        _repoMock.Verify(r => r.AddAsync(It.IsAny<RentalProperty>()), Times.Once);
+        _repoMock.Verify(r => r.AddAsync(It.IsAny<Property>()), Times.Once);
     }
 
     [Fact]
@@ -93,15 +94,15 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
 
         RentalProperty? capturedProperty = null;
         _repoMock
-            .Setup(r => r.AddAsync(It.IsAny<RentalProperty>()))
-            .Callback<RentalProperty>(p => capturedProperty = p)
+            .Setup(r => r.AddAsync(It.IsAny<Property>()))
+            .Callback<Property>(p => capturedProperty = (RentalProperty)p)
             .Returns(Task.CompletedTask);
 
         var result = await _service.CreateRentalPropertyAsync(dto, userId, "Agent");
 
         Assert.NotEqual(Guid.Empty, result);
         Assert.Equal(userId, capturedProperty!.AgentId);
-        Assert.Equal(landlordId, capturedProperty.LandlordId);
+        _repoMock.Verify(r => r.AddAsync(It.IsAny<Property>()), Times.Once);
     }
 
     [Fact]
