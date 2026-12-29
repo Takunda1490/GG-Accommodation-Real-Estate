@@ -12,6 +12,56 @@ export default function PropertyDetail() {
   const navigate = useNavigate();
   const { session } = useAuth();
 
+  // Contact agent modal state
+  const [contactOpen, setContactOpen] = useState(false);
+  const [contactForm, setContactForm] = useState({ name: '', email: '', message: '' });
+  const [contactSending, setContactSending] = useState(false);
+  const [contactError, setContactError] = useState(null);
+  const [contactSuccess, setContactSuccess] = useState(false);
+
+  const openContact = () => {
+    setContactForm({
+      name: '',
+      email: session?.user?.email ?? '',
+      message: `I'm interested in ${property?.title ?? 'this property'}.`,
+    });
+    setContactError(null);
+    setContactSuccess(false);
+    setContactOpen(true);
+  };
+
+  const submitContact = async (e) => {
+    e.preventDefault();
+    setContactSending(true);
+    setContactError(null);
+    try {
+      const res = await fetch(
+        `${import.meta.env.VITE_API_BASE_URL || ''}/api/properties/${id}/contact-agent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify(contactForm),
+        }
+      );
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `Request failed (${res.status})`);
+      }
+      setContactSuccess(true);
+      setTimeout(() => {
+        setContactOpen(false);
+        setContactSuccess(false);
+      }, 1500);
+    } catch (err) {
+      setContactError(err.message || 'Failed to send message');
+    } finally {
+      setContactSending(false);
+    }
+  };
+
   useEffect(() => {
     fetchData();
   }, [id, session]);
@@ -185,12 +235,106 @@ export default function PropertyDetail() {
             <h3 className="text-sm font-bold text-dark mb-2 uppercase tracking-wider">
               Contact Agent
             </h3>
-            <button className="w-full py-3 bg-dark text-white rounded-[30px] font-semibold hover:bg-gray-800 transition text-lg">
+            <button
+              type="button"
+              onClick={openContact}
+              className="w-full py-3 bg-dark text-white rounded-[30px] font-semibold hover:bg-gray-800 transition text-lg"
+            >
               Contact Agent
             </button>
           </div>
         </div>
       </div>
+
+      {/* Contact Agent modal */}
+      {contactOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !contactSending) setContactOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="contact-title"
+            className="bg-white rounded-xl shadow-xl max-w-md w-full p-6"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 id="contact-title" className="text-lg font-semibold text-dark">
+                Contact Agent
+              </h2>
+              <button
+                type="button"
+                onClick={() => !contactSending && setContactOpen(false)}
+                aria-label="Close"
+                className="w-8 h-8 rounded-lg text-gray-500 hover:bg-gray-100 flex items-center justify-center"
+              >
+                ×
+              </button>
+            </div>
+
+            {contactSuccess ? (
+              <div className="text-center py-4">
+                <p className="text-green-700 font-medium mb-2">Message sent!</p>
+                <p className="text-gray-600 text-sm">The agent will get back to you shortly.</p>
+              </div>
+            ) : (
+              <form onSubmit={submitContact} className="space-y-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Your name</label>
+                  <input
+                    value={contactForm.name}
+                    onChange={(e) => setContactForm((f) => ({ ...f, name: e.target.value }))}
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Your email</label>
+                  <input
+                    type="email"
+                    value={contactForm.email}
+                    onChange={(e) => setContactForm((f) => ({ ...f, email: e.target.value }))}
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Message</label>
+                  <textarea
+                    value={contactForm.message}
+                    onChange={(e) => setContactForm((f) => ({ ...f, message: e.target.value }))}
+                    rows={4}
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-accent"
+                  />
+                </div>
+                {contactError && (
+                  <p className="text-sm text-red-600 bg-red-50 p-2 rounded">{contactError}</p>
+                )}
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setContactOpen(false)}
+                    disabled={contactSending}
+                    className="px-4 py-2 border border-gray-300 text-gray-700 font-medium rounded-lg hover:bg-gray-50 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={contactSending}
+                    className="px-4 py-2 bg-dark text-white font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50"
+                  >
+                    {contactSending ? 'Sending…' : 'Send'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
