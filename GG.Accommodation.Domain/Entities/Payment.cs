@@ -51,4 +51,10 @@ public class Payment : AuditableEntity
         Status = PaymentStatus.Refunded;
         Notes = notes;
     }
+
+    public void SetPendingTransaction(string reference)
+{
+    TransactionId = reference;
+    UpdateTimestamp();
+}
 }

@@ -189,4 +189,9 @@ public class PaymentRepository : IPaymentRepository
             .Payments.Where(p => p.TenantId == tenantId && p.Status == PaymentStatus.Paid)
             .SumAsync(p => p.Amount.Amount);
     }
+
+    public async Task<Payment?> GetByTransactionIdAsync(string transactionId)
+{
+    return await _context.Payments.FirstOrDefaultAsync(p => p.TransactionId == transactionId);
+}
 }

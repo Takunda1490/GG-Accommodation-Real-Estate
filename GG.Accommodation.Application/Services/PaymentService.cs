@@ -2,6 +2,7 @@ using AutoMapper;
 using GG.Accommodation.Application.DTOs;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
+using GG.Accommodation.Application.Interfaces;
 
 namespace GG.Accommodation.Application.Services;
 
@@ -9,11 +10,13 @@ public class PaymentService : IPaymentService
 {
     private readonly IPaymentRepository _paymentRepository;
     private readonly IMapper _mapper;
+    private readonly IPaynowService _paynowService;
 
-    public PaymentService(IPaymentRepository paymentRepository, IMapper mapper)
+    public PaymentService(IPaymentRepository paymentRepository, IMapper mapper,IPaynowService paynowService)
     {
         _paymentRepository = paymentRepository;
         _mapper = mapper;
+        _paynowService = paynowService;
     }
 
     public async Task<IEnumerable<PaymentDto>> GetMyPaymentsAsync(
@@ -115,4 +118,45 @@ public class PaymentService : IPaymentService
         _paymentRepository.Update(payment);
         return true;
     }
+
+    public async Task<PaymentPurchaseResponseDto> InitiatePaymentPurchaseAsync(
+    Guid paymentId, Guid currentUserId, string email, string phone,
+    string returnUrl, string resultUrl, string currentUserRole)
+{
+    if (currentUserRole != "Tenant" && currentUserRole != "Admin")
+        throw new UnauthorizedAccessException("Only tenants can initiate rent payments.");
+
+    var payment = await _paymentRepository.GetByIdAsync(paymentId);
+    if (payment == null) throw new KeyNotFoundException("Payment not found.");
+    if (payment.TenantId != currentUserId)
+        throw new UnauthorizedAccessException("You can only pay your own payments.");
+    if (payment.Status != PaymentStatus.Pending && payment.Status != PaymentStatus.Overdue)
+        throw new InvalidOperationException("Payment is not payable.");
+
+    var reference = $"PAY-{paymentId:N}";
+    var init = await _paynowService.InitiatePaymentAsync(
+        reference, payment.Amount.Amount, email, phone, returnUrl, resultUrl,
+        description: $"Rent payment {payment.Period}");
+
+    if (!init.Success)
+        return new PaymentPurchaseResponseDto(string.Empty, string.Empty, false, init.Error);
+
+    payment.SetPendingTransaction(init.PaynowReference);
+    _paymentRepository.Update(payment);
+
+    return new PaymentPurchaseResponseDto(init.PaynowReference, init.RedirectUrl, true);
+}
+
+public async Task ConfirmPaymentFromWebhookAsync(string paynowReference, bool isPaid)
+{
+    var payment = await _paymentRepository.GetByTransactionIdAsync(paynowReference);
+    if (payment == null) return;
+
+    if (isPaid)
+        payment.MarkAsPaid(paynowReference, "Paynow");
+    else
+        payment.MarkAsFailed("Paynow payment failed");
+
+    _paymentRepository.Update(payment);
+}
 }

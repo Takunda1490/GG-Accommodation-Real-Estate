@@ -24,6 +24,10 @@ public interface IPaymentService
     Task<bool> MarkPaymentAsFailedAsync(Guid id, string? notes, string currentUserRole);
     Task<decimal> GetTotalPaidAsync();
     Task<Dictionary<string, int>> GetStatusCountsAsync();
+    Task<PaymentPurchaseResponseDto> InitiatePaymentPurchaseAsync(
+    Guid paymentId, Guid currentUserId, string email, string phone,
+    string returnUrl, string resultUrl, string currentUserRole);
+Task ConfirmPaymentFromWebhookAsync(string paynowReference, bool isPaid);
 }
 
 // Add this DTO to a new file or existing DTOs

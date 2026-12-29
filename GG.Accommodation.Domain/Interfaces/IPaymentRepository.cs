@@ -28,4 +28,5 @@ public interface IPaymentRepository
     Task<bool> ExistsAsync(Guid id);
     Task<int> CountByTenantAsync(Guid tenantId);
     Task<decimal> GetTotalPaidByTenantAsync(Guid tenantId);
+    Task<Payment?> GetByTransactionIdAsync(string transactionId);
 }

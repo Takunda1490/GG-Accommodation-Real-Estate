@@ -2,6 +2,7 @@ using GG.Accommodation.Application.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PaymentService = GG.Accommodation.Application.Services;
+using GG.Accommodation.Domain.Interfaces;
 
 namespace GG.Accommodation.API.Controllers;
 
@@ -10,10 +11,12 @@ namespace GG.Accommodation.API.Controllers;
 public class PaymentsController : ControllerBase
 {
     private readonly PaymentService.IPaymentService _paymentService;
+    private readonly IPaynowService _paynowService;
 
-    public PaymentsController(PaymentService.IPaymentService paymentService)
+    public PaymentsController(PaymentService.IPaymentService paymentService, IPaynowService paynowService)
     {
         _paymentService = paymentService;
+        _paynowService = paynowService;
     }
 
     // GET: api/payments/my
@@ -130,4 +133,35 @@ public class PaymentsController : ControllerBase
         var counts = await _paymentService.GetStatusCountsAsync();
         return Ok(new { totalPaid, counts });
     }
+
+    [HttpPost("{id:guid}/pay")]
+[Authorize(Policy = "TenantOrAdmin")]
+public async Task<ActionResult<PaymentPurchaseResponseDto>> InitiatePayment(
+    Guid id, [FromBody] InitiatePaymentPurchaseDto dto)
+{
+    var baseUrl = $"{Request.Scheme}://{Request.Host}";
+    var result = await _paymentService.InitiatePaymentPurchaseAsync(
+        id, User.GetUserId(), dto.Email, dto.Phone,
+        $"{baseUrl}/tenant/payments?payment=return",
+        $"{baseUrl}/api/payments/webhook",
+        User.GetAppRole());
+
+    if (!result.Success) return BadRequest(new { error = result.Error });
+    return Ok(result);
+}
+
+[AllowAnonymous]
+[HttpPost("webhook")]
+public async Task<IActionResult> Webhook()
+{
+    var parameters = new Dictionary<string, string>();
+    foreach (var key in Request.Form.Keys) parameters[key] = Request.Form[key];
+
+    var isPaid = await _paynowService.ProcessResultNotificationAsync(parameters);
+    var reference = parameters.GetValueOrDefault("paynowreference", string.Empty);
+    if (!string.IsNullOrEmpty(reference))
+        await _paymentService.ConfirmPaymentFromWebhookAsync(reference, isPaid);
+
+    return Ok("OK");
+}
 }
