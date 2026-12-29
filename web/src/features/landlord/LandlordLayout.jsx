@@ -6,6 +6,7 @@ import ThemeToggle from '../../shared/components/ThemeToggle';
 const NAV = [
   { to: '/landlord', label: 'Dashboard', end: true, icon: '🏠' },
   { to: '/landlord/properties/new', label: 'Create Property', icon: '➕' },
+  { to: '/landlord/leases/new', label: 'New Lease', icon: '📝' },
 ];
 
 export default function LandlordLayout() {

@@ -209,7 +209,12 @@ export default function AdminAllLeases() {
   return (
     <div className="max-w-7xl mx-auto">
       <PageHeader title="All Leases" subtitle={`Manage all leases (${total} total).`} />
-
+      <Link
+        to="/admin/leases/new"
+        className="px-4 py-2 bg-dark text-white text-sm font-medium rounded-lg hover:bg-gray-800"
+      >
+        New Lease
+      </Link>
       <DataTable
         serverSide
         columns={columns}

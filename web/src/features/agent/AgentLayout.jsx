@@ -10,6 +10,7 @@ const NAV = [
   { to: '/agent', label: 'Dashboard', end: true, icon: '🏠' },
   { to: '/agent/leases', label: 'Leases', icon: '📄' },
   { to: '/agent/properties/new', label: 'Create Property', icon: '➕' },
+  { to: '/agent/leases/new', label: 'New Lease', icon: '📝' },
 ];
 
 export default function AgentLayout() {

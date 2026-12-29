@@ -31,6 +31,9 @@ import AdminBroadcast from './features/admin/AdminBroadcast';
 import AdminNotifications from './features/admin/AdminNotifications';
 import LandlordCreateProperty from './features/landlord/LandlordCreateProperty';
 import TenantPayments from './features/tenant/TenantPayments';
+import AgentCreateLease from './features/agent/AgentCreateLease';
+import LandlordCreateLease from './features/landlord/LandlordCreateLease';
+import AdminCreateLease from './features/admin/AdminCreateLease';
 import PropertyPurchase from './features/properties/PropertyPurchase';
 import AdminLayout from './features/admin/AdminLayout';
 import AgentLayout from './features/agent/AgentLayout';
@@ -55,6 +58,7 @@ function App() {
               <Route path="/admin/payments" element={<AdminPayments />} />
               <Route path="/admin/broadcast" element={<AdminBroadcast />} />
               <Route path="/admin/notifications" element={<AdminNotifications />} />
+              <Route path="/admin/leases/new" element={<AdminCreateLease />} />
             </Route>
           </Route>
 
@@ -65,6 +69,7 @@ function App() {
               <Route path="/agent/properties/new" element={<AgentCreateProperty />} />
               <Route path="/agent/properties/:id/edit" element={<AgentEditProperty />} />
               <Route path="/agent/leases" element={<AgentLeases />} />
+              <Route path="/agent/leases/new" element={<AgentCreateLease />} />
             </Route>
           </Route>
 
@@ -73,6 +78,7 @@ function App() {
             <Route element={<LandlordLayout />}>
               <Route path="/landlord" element={<LandlordDashboard />} />
               <Route path="/landlord/properties/new" element={<LandlordCreateProperty />} />
+              <Route path="/landlord/leases/new" element={<LandlordCreateLease />} />
             </Route>
           </Route>
 
