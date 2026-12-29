@@ -153,4 +153,15 @@ public class LeaseRepository : ILeaseRepository
 
         return (items, total);
     }
+
+    public async Task<IEnumerable<Lease>> GetExpiringAsync(int withinDays)
+    {
+        var now = DateTime.UtcNow;
+        return await WithNavs()
+            .Where(l =>
+                l.Status == "Active" && l.EndDate >= now && l.EndDate <= now.AddDays(withinDays)
+            )
+            .OrderBy(l => l.EndDate)
+            .ToListAsync();
+    }
 }

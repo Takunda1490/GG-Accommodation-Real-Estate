@@ -53,8 +53,14 @@ public class Payment : AuditableEntity
     }
 
     public void SetPendingTransaction(string reference)
-{
-    TransactionId = reference;
-    UpdateTimestamp();
-}
+    {
+        TransactionId = reference;
+        UpdateTimestamp();
+    }
+
+    public void MarkAsOverdue()
+    {
+        Status = PaymentStatus.Overdue;
+        UpdateTimestamp();
+    }
 }

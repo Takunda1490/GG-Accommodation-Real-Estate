@@ -31,4 +31,5 @@ public interface ILeaseRepository
 
     // Newest active leases for the dashboard "Active Leases" list.
     Task<IEnumerable<Lease>> GetRecentActiveAsync(int take = 5);
+    Task<IEnumerable<Lease>> GetExpiringAsync(int withinDays);
 }

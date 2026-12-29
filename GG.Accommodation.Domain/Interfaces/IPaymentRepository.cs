@@ -29,4 +29,5 @@ public interface IPaymentRepository
     Task<int> CountByTenantAsync(Guid tenantId);
     Task<decimal> GetTotalPaidByTenantAsync(Guid tenantId);
     Task<Payment?> GetByTransactionIdAsync(string transactionId);
+    Task<IEnumerable<Payment>> GetUpcomingPaymentsAsync(int withinDays);
 }

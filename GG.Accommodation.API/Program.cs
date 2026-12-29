@@ -203,6 +203,7 @@ builder.Services.AddAuthorization(options =>
 // cold fetch (~30s from ZW to Supabase) lands on users. Pre-fetch it
 // during startup so requests stay fast.
 builder.Services.AddHostedService<GG.Accommodation.API.Services.OidcWarmupService>();
+builder.Services.AddHostedService<GG.Accommodation.Infrastructure.Services.PaymentReminderBackgroundService>();
 
 // The warmup can take ~30s (it's a network fetch to Supabase). The
 // default HostOptions.StartupTimeout is 30s — raise it so a slow fetch

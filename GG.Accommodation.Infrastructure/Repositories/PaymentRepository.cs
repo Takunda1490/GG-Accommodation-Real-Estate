@@ -191,7 +191,21 @@ public class PaymentRepository : IPaymentRepository
     }
 
     public async Task<Payment?> GetByTransactionIdAsync(string transactionId)
-{
-    return await _context.Payments.FirstOrDefaultAsync(p => p.TransactionId == transactionId);
-}
+    {
+        return await _context.Payments.FirstOrDefaultAsync(p => p.TransactionId == transactionId);
+    }
+
+    public async Task<IEnumerable<Payment>> GetUpcomingPaymentsAsync(int withinDays)
+    {
+        var now = DateTime.UtcNow;
+        return await _context
+            .Payments.AsNoTracking()
+            .Where(p =>
+                p.Status == PaymentStatus.Pending
+                && p.DueDate >= now
+                && p.DueDate <= now.AddDays(withinDays)
+            )
+            .OrderBy(p => p.DueDate)
+            .ToListAsync();
+    }
 }
