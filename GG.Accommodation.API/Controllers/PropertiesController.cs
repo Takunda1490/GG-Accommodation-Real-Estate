@@ -42,8 +42,18 @@ public class PropertiesController : ControllerBase
         [FromQuery] PropertyFilterDto filter
     )
     {
-        var properties = await _propertyService.GetPropertiesAsync(filter);
+        Guid? uid = TryGetUserId(User);
+        var properties = await _propertyService.GetPropertiesAsync(filter, uid);
         return Ok(properties);
+    }
+
+    // Resolves the caller's id from the JWT, or null when anonymous.
+    private static Guid? TryGetUserId(ClaimsPrincipal user)
+    {
+        var raw =
+            user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            ?? user.FindFirst("sub")?.Value;
+        return raw is { Length: > 0 } s && Guid.TryParse(s, out var g) ? g : null;
     }
 
     // GET: api/properties/paged?page=1&pageSize=20&listingType=&status=&...
@@ -75,7 +85,8 @@ public class PropertiesController : ControllerBase
             location,
             search,
             page,
-            pageSize
+            pageSize,
+            TryGetUserId(User)
         );
         return Ok(new PagedResult<PropertyDto>(items, total, page, pageSize));
     }

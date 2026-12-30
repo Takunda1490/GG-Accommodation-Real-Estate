@@ -22,7 +22,8 @@ public record PropertyDto(
     decimal AccessFee,
     decimal MonthlyRent = 0,
     decimal SecurityDeposit = 0,
-    decimal ListPrice = 0
+    decimal ListPrice = 0,
+    bool IsRedacted = false
 );
 
 // --- Property image DTO ---

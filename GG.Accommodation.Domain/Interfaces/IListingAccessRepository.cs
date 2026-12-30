@@ -13,4 +13,5 @@ public interface IListingAccessRepository
     Task AddAsync(ListingAccess listingAccess);
     Task UpdateAsync(ListingAccess listingAccess);
     Task<bool> HasAccessAsync(Guid userId, Guid propertyId);
+    Task<IEnumerable<Guid>> GetCompletedByUserAndPropertiesAsync(Guid userId, IEnumerable<Guid> propertyIds);
 }

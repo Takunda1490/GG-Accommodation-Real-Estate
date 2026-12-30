@@ -6,7 +6,7 @@ namespace GG.Accommodation.Application.Services;
 // --- Property service interface ---
 public interface IPropertyService
 {
-    Task<IEnumerable<PropertyDto>> GetPropertiesAsync(PropertyFilterDto filter);
+    Task<IEnumerable<PropertyDto>> GetPropertiesAsync(PropertyFilterDto filter, Guid? currentUserId = null);
     Task<IEnumerable<PropertyDto>> GetMyPropertiesAsync(Guid currentUserId, string currentUserRole);
     Task<PropertyDto?> GetPropertyByIdAsync(Guid id);
     Task<Guid> CreateRentalPropertyAsync(
@@ -49,7 +49,8 @@ public interface IPropertyService
         string? location,
         string? search,
         int page,
-        int pageSize
+        int pageSize,
+        Guid? currentUserId = null
     );
     Task ChangeStatusAsync(
         Guid id,

@@ -18,28 +18,30 @@ public class ListingAccessRepository : IListingAccessRepository
 
     public async Task<ListingAccess?> GetByUserAndPropertyAsync(Guid userId, Guid propertyId)
     {
-        return await _context.ListingAccess
-            .FirstOrDefaultAsync(l => l.UserId == userId && l.PropertyId == propertyId);
+        return await _context.ListingAccess.FirstOrDefaultAsync(l =>
+            l.UserId == userId && l.PropertyId == propertyId
+        );
     }
 
     public async Task<ListingAccess?> GetByPaynowReferenceAsync(string paynowReference)
     {
-        return await _context.ListingAccess
-            .FirstOrDefaultAsync(l => l.TransactionId == paynowReference);
+        return await _context.ListingAccess.FirstOrDefaultAsync(l =>
+            l.TransactionId == paynowReference
+        );
     }
 
     public async Task<IEnumerable<ListingAccess>> GetByPropertyAsync(Guid propertyId)
     {
-        return await _context.ListingAccess
-            .Where(l => l.PropertyId == propertyId)
+        return await _context
+            .ListingAccess.Where(l => l.PropertyId == propertyId)
             .OrderByDescending(l => l.PurchasedAt)
             .ToListAsync();
     }
 
     public async Task<IEnumerable<ListingAccess>> GetByUserAsync(Guid userId)
     {
-        return await _context.ListingAccess
-            .Where(l => l.UserId == userId)
+        return await _context
+            .ListingAccess.Where(l => l.UserId == userId)
             .OrderByDescending(l => l.PurchasedAt)
             .ToListAsync();
     }
@@ -58,7 +60,26 @@ public class ListingAccessRepository : IListingAccessRepository
 
     public async Task<bool> HasAccessAsync(Guid userId, Guid propertyId)
     {
-        return await _context.ListingAccess
-            .AnyAsync(l => l.UserId == userId && l.PropertyId == propertyId && l.Status == Domain.Entities.ListingAccessStatus.Completed);
+        return await _context.ListingAccess.AnyAsync(l =>
+            l.UserId == userId
+            && l.PropertyId == propertyId
+            && l.Status == Domain.Entities.ListingAccessStatus.Completed
+        );
+    }
+
+    public async Task<IEnumerable<Guid>> GetCompletedByUserAndPropertiesAsync(
+        Guid userId,
+        IEnumerable<Guid> propertyIds
+    )
+    {
+        return await _context
+            .ListingAccess.Where(l =>
+                l.UserId == userId
+                && l.Status == Domain.Entities.ListingAccessStatus.Completed
+                && propertyIds.Contains(l.PropertyId)
+            )
+            .Select(l => l.PropertyId)
+            .Distinct()
+            .ToListAsync();
     }
 }

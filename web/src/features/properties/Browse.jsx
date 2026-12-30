@@ -227,6 +227,7 @@ export default function Browse() {
                   ]}
                   paywalled={prop.isPaywalled === true}
                   accessFee={prop.accessFee}
+                  redacted={prop.isRedacted === true}
                 />
               );
             })}

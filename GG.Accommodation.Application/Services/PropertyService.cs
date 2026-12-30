@@ -17,13 +17,15 @@ public class PropertyService : IPropertyService
     private readonly IUserRepository _userRepository;
     private readonly GG.Accommodation.Application.Interfaces.IEmailService _emailService;
     private readonly IImageService _imageService;
+    private readonly IListingAccessRepository _listingAccessRepository;
 
     public PropertyService(
         IPropertyRepository propertyRepository,
         IMapper mapper,
         IUserRepository userRepository,
         GG.Accommodation.Application.Interfaces.IEmailService emailService,
-        IImageService imageService
+        IImageService imageService,
+        IListingAccessRepository listingAccessRepository
     )
     {
         _propertyRepository = propertyRepository;
@@ -31,10 +33,14 @@ public class PropertyService : IPropertyService
         _userRepository = userRepository;
         _emailService = emailService;
         _imageService = imageService;
+        _listingAccessRepository = listingAccessRepository;
     }
 
     // Returns all properties with optional filtering applied
-    public async Task<IEnumerable<PropertyDto>> GetPropertiesAsync(PropertyFilterDto filter)
+    public async Task<IEnumerable<PropertyDto>> GetPropertiesAsync(
+        PropertyFilterDto filter,
+        Guid? currentUserId = null
+    )
     {
         var properties = await _propertyRepository.GetAllAsync();
 
@@ -65,7 +71,12 @@ public class PropertyService : IPropertyService
         if (filter.MaxPrice.HasValue)
             properties = properties.Where(p => p.Price.Amount <= filter.MaxPrice.Value);
 
-        return properties.Select(_mapper.Map<PropertyDto>);
+        var list = properties.ToList();
+        var accessible = await GetAccessibleIdsAsync(list, currentUserId);
+        return list.Select(p =>
+            p.IsPaywalled && !accessible.Contains(p.Id)
+                ? PropertyDtoRedaction.Redact(_mapper.Map<PropertyDto>(p))
+                : _mapper.Map<PropertyDto>(p));
     }
 
     // Returns a single property by ID mapped to DTO
@@ -79,7 +90,8 @@ public class PropertyService : IPropertyService
         string? location,
         string? search,
         int page,
-        int pageSize
+        int pageSize,
+        Guid? currentUserId = null
     )
     {
         var (items, total) = await _propertyRepository.GetFilteredAsync(
@@ -94,7 +106,13 @@ public class PropertyService : IPropertyService
             page: page,
             pageSize: pageSize
         );
-        return (items.Select(_mapper.Map<PropertyDto>), total);
+        var list = items.ToList();
+        var accessible = await GetAccessibleIdsAsync(list, currentUserId);
+        var dtos = list.Select(p =>
+            p.IsPaywalled && !accessible.Contains(p.Id)
+                ? PropertyDtoRedaction.Redact(_mapper.Map<PropertyDto>(p))
+                : _mapper.Map<PropertyDto>(p));
+        return (dtos, total);
     }
 
     public async Task<PropertyDto?> GetPropertyByIdAsync(Guid id)
@@ -366,7 +384,7 @@ public class PropertyService : IPropertyService
             Search: null
         );
 
-        return await GetPropertiesAsync(filter);
+        return await GetPropertiesAsync(filter, currentUserId);
     }
 
     // Contact agent — sends an inquiry email to the property's agent (or
@@ -457,5 +475,23 @@ public class PropertyService : IPropertyService
         target.SetPrimary(true);
 
         await _propertyRepository.UpdateAsync(property);
+    }
+
+    private async Task<HashSet<Guid>> GetAccessibleIdsAsync(List<Property> props, Guid? userId)
+    {
+        var set = new HashSet<Guid>();
+        if (userId is not Guid uid)
+            return set; // anonymous → none
+        var ids = props.Select(p => p.Id).ToList();
+        var owned = props.Where(p => p.LandlordId == uid || p.AgentId == uid).Select(p => p.Id);
+        foreach (var id in owned)
+            set.Add(id); // owner sees full
+        var completed = await _listingAccessRepository.GetCompletedByUserAndPropertiesAsync(
+            uid,
+            ids
+        );
+        foreach (var id in completed)
+            set.Add(id);
+        return set;
     }
 }
