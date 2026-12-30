@@ -74,6 +74,8 @@ public class MappingProfile : Profile
             );
 
         
+        CreateMap<AuditLog, AuditLogDto>();
+
         CreateMap<User, UserDto>().ForMember(d => d.Role, o => o.MapFrom(s => s.Role.ToString()));
 
         CreateMap<Notification, NotificationDto>()

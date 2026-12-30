@@ -1,10 +1,11 @@
+using AutoMapper;
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Domain.ValueObjects;
-using AutoMapper;
 using Moq;
 using Xunit;
 
@@ -27,7 +28,13 @@ public class LeaseService_CreateLeaseAsync_Tests
             cfg.CreateMap<Money, MoneyDto>().ReverseMap();
         });
         _mapper = config.CreateMapper();
-        _service = new LeaseService(_leaseRepoMock.Object, _propertyRepoMock.Object, _mapper);
+        _service = new LeaseService(
+            _leaseRepoMock.Object,
+            _propertyRepoMock.Object,
+            _mapper,
+            Mock.Of<IAuditService>(),
+            Mock.Of<ICurrentUser>()
+        );
     }
 
     [Fact]
@@ -63,11 +70,11 @@ public class LeaseService_CreateLeaseAsync_Tests
             SecurityDeposit: new MoneyDto(4800m, "USD")
         );
 
-        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId))
-            .ReturnsAsync(property);
+        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId)).ReturnsAsync(property);
 
         Lease? capturedLease = null;
-        _leaseRepoMock.Setup(r => r.AddAsync(It.IsAny<Lease>()))
+        _leaseRepoMock
+            .Setup(r => r.AddAsync(It.IsAny<Lease>()))
             .Callback<Lease>(l => capturedLease = l)
             .Returns(Task.CompletedTask);
 
@@ -115,11 +122,9 @@ public class LeaseService_CreateLeaseAsync_Tests
             SecurityDeposit: new MoneyDto(4400m, "USD")
         );
 
-        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId))
-            .ReturnsAsync(property);
+        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId)).ReturnsAsync(property);
 
-        _leaseRepoMock.Setup(r => r.AddAsync(It.IsAny<Lease>()))
-            .Returns(Task.CompletedTask);
+        _leaseRepoMock.Setup(r => r.AddAsync(It.IsAny<Lease>())).Returns(Task.CompletedTask);
 
         var result = await _service.CreateLeaseAsync(dto, agentId, "Agent");
 
@@ -159,11 +164,9 @@ public class LeaseService_CreateLeaseAsync_Tests
             SecurityDeposit: new MoneyDto(5600m, "USD")
         );
 
-        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId))
-            .ReturnsAsync(property);
+        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId)).ReturnsAsync(property);
 
-        _leaseRepoMock.Setup(r => r.AddAsync(It.IsAny<Lease>()))
-            .Returns(Task.CompletedTask);
+        _leaseRepoMock.Setup(r => r.AddAsync(It.IsAny<Lease>())).Returns(Task.CompletedTask);
 
         var result = await _service.CreateLeaseAsync(dto, adminId, "Admin");
 
@@ -202,11 +205,11 @@ public class LeaseService_CreateLeaseAsync_Tests
             SecurityDeposit: new MoneyDto(3000m, "USD")
         );
 
-        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId))
-            .ReturnsAsync(property);
+        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId)).ReturnsAsync(property);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => _service.CreateLeaseAsync(dto, tenantId, "Tenant"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _service.CreateLeaseAsync(dto, tenantId, "Tenant")
+        );
     }
 
     [Fact]
@@ -242,11 +245,11 @@ public class LeaseService_CreateLeaseAsync_Tests
             SecurityDeposit: new MoneyDto(3600m, "USD")
         );
 
-        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId))
-            .ReturnsAsync(property);
+        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId)).ReturnsAsync(property);
 
-        await Assert.ThrowsAsync<UnauthorizedAccessException>(
-            () => _service.CreateLeaseAsync(dto, landlordId, "Landlord"));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() =>
+            _service.CreateLeaseAsync(dto, landlordId, "Landlord")
+        );
     }
 
     [Fact]
@@ -267,10 +270,10 @@ public class LeaseService_CreateLeaseAsync_Tests
             SecurityDeposit: new MoneyDto(4000m, "USD")
         );
 
-        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId))
-            .ReturnsAsync((Property?)null);
+        _propertyRepoMock.Setup(r => r.GetByIdAsync(propertyId)).ReturnsAsync((Property?)null);
 
-        await Assert.ThrowsAsync<KeyNotFoundException>(
-            () => _service.CreateLeaseAsync(dto, landlordId, "Landlord"));
+        await Assert.ThrowsAsync<KeyNotFoundException>(() =>
+            _service.CreateLeaseAsync(dto, landlordId, "Landlord")
+        );
     }
 }

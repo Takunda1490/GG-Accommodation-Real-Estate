@@ -14,12 +14,14 @@ namespace GG.Accommodation.Tests.Unit.Application.Services;
 public class PropertyService_CreateRentalPropertyAsync_Tests
 {
     private readonly Mock<IPropertyRepository> _repoMock;
+    private readonly Mock<IListingAccessRepository> _listingAccessRepositoryMock;
     private readonly IMapper _mapper;
     private readonly PropertyService _service;
 
     public PropertyService_CreateRentalPropertyAsync_Tests()
     {
         _repoMock = new Mock<IPropertyRepository>();
+        _listingAccessRepositoryMock = new Mock<IListingAccessRepository>();
         var config = new MapperConfiguration(cfg =>
         {
             cfg.CreateMap<Address, AddressDto>().ReverseMap();
@@ -34,7 +36,10 @@ public class PropertyService_CreateRentalPropertyAsync_Tests
             _mapper,
             Mock.Of<IUserRepository>(),
             Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>(),
-            Mock.Of<IImageService>()
+            Mock.Of<IImageService>(), // pos 5
+            Mock.Of<IListingAccessRepository>(), // pos 6
+            Mock.Of<IAuditService>(), // pos 7
+            Mock.Of<ICurrentUser>()
         );
     }
 

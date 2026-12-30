@@ -1,8 +1,11 @@
+using AutoMapper;
+using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Domain.ValueObjects;
+using GG.Accommodation.Application.DTOs;
 using Moq;
 using Xunit;
 
@@ -11,6 +14,7 @@ namespace GG.Accommodation.Tests.Unit.Application.Services;
 public class PaymentServiceTests
 {
     private readonly Mock<IPaymentRepository> _repoMock;
+    private readonly AutoMapper.IMapper _mapper;
     private readonly PaymentService _service;
 
     public PaymentServiceTests()
@@ -19,7 +23,7 @@ public class PaymentServiceTests
         var config = new AutoMapper.MapperConfiguration(cfg =>
         {
             cfg.CreateMap<Money, decimal>().ConvertUsing(src => src.Amount);
-            cfg.CreateMap<Payment, PaymentDto>()
+            cfg.CreateMap<Payment, GG.Accommodation.Application.DTOs.PaymentDto>()
                 .ForMember(d => d.Id, o => o.MapFrom(s => s.Id))
                 .ForMember(d => d.LeaseId, o => o.MapFrom(s => s.LeaseId))
                 .ForMember(d => d.TenantId, o => o.MapFrom(s => s.TenantId))
@@ -29,10 +33,13 @@ public class PaymentServiceTests
                 .ForMember(d => d.Status, o => o.MapFrom(s => s.Status.ToString()))
                 .ForMember(d => d.Period, o => o.MapFrom(s => s.Period));
         });
+        _mapper = config.CreateMapper();
         _service = new PaymentService(
             _repoMock.Object,
-            config.CreateMapper(),
-            Mock.Of<IPaynowService>()
+            _mapper,
+            Mock.Of<IPaynowService>(),
+            Mock.Of<IAuditService>(),
+            Mock.Of<ICurrentUser>()
         );
     }
 

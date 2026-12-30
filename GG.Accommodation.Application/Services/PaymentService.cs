@@ -11,12 +11,22 @@ public class PaymentService : IPaymentService
     private readonly IPaymentRepository _paymentRepository;
     private readonly IMapper _mapper;
     private readonly IPaynowService _paynowService;
+    private readonly IAuditService _auditService;
+    private readonly ICurrentUser _currentUser;
 
-    public PaymentService(IPaymentRepository paymentRepository, IMapper mapper,IPaynowService paynowService)
+    public PaymentService(
+        IPaymentRepository paymentRepository,
+        IMapper mapper,
+        IPaynowService paynowService,
+        IAuditService auditService,
+        ICurrentUser currentUser
+    )
     {
         _paymentRepository = paymentRepository;
         _mapper = mapper;
         _paynowService = paynowService;
+        _auditService = auditService;
+        _currentUser = currentUser;
     }
 
     public async Task<IEnumerable<PaymentDto>> GetMyPaymentsAsync(
@@ -88,6 +98,7 @@ public class PaymentService : IPaymentService
             string.IsNullOrWhiteSpace(paymentMethod) ? "Admin-manual" : paymentMethod
         );
         _paymentRepository.Update(payment);
+        await LogAuditAsync("Payment", id, "MarkedPaid", null);
         return true;
     }
 
@@ -104,6 +115,7 @@ public class PaymentService : IPaymentService
             return false;
         payment.MarkAsRefunded(notes);
         _paymentRepository.Update(payment);
+        await LogAuditAsync("Payment", id, "MarkedRefunded", notes);
         return true;
     }
 
@@ -116,6 +128,7 @@ public class PaymentService : IPaymentService
             return false;
         payment.MarkAsFailed(notes);
         _paymentRepository.Update(payment);
+        await LogAuditAsync("Payment", id, "MarkedFailed", notes);
         return true;
     }
 
@@ -159,4 +172,21 @@ public async Task ConfirmPaymentFromWebhookAsync(string paynowReference, bool is
 
     _paymentRepository.Update(payment);
 }
+
+    // Records an audit entry for the acting admin, if there is one. Skips silently
+    // for background/system contexts with no user (e.g. webhook/worker calls that
+    // don't carry a subject claim).
+    private async Task LogAuditAsync(string entityType, Guid entityId, string action, string? details)
+    {
+        var userId = _currentUser.UserId;
+        if (userId is not Guid uid) return;
+        await _auditService.LogAsync(
+            entityType,
+            entityId,
+            action,
+            uid,
+            _currentUser.Email ?? string.Empty,
+            details
+        );
+    }
 }

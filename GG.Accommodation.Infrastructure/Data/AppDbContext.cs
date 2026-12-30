@@ -19,6 +19,7 @@ public class AppDbContext : DbContext
     public DbSet<Notification> Notifications { get; set; }
     public DbSet<Payment> Payments { get; set; }
     public DbSet<ListingAccess> ListingAccess { get; set; }
+    public DbSet<AuditLog> AuditLogs { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -34,6 +35,7 @@ public class AppDbContext : DbContext
         modelBuilder.Entity<Notification>().ToTable("Notifications");
         modelBuilder.Entity<Payment>().ToTable("Payments");
         modelBuilder.Entity<ListingAccess>().ToTable("ListingAccess");
+        modelBuilder.Entity<AuditLog>().ToTable("AuditLogs");
 
         // ============================================================
         // Soft delete query filters (IsDeleted = false)
@@ -176,6 +178,18 @@ public class AppDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(n => n.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // AuditLog
+        modelBuilder.Entity<AuditLog>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.EntityType).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.Action).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.PerformedByEmail).IsRequired().HasMaxLength(320);
+            entity.Property(e => e.Details).HasMaxLength(4000);
+            entity.HasIndex(e => e.Timestamp);
+            entity.HasIndex(e => new { e.EntityType, e.EntityId });
         });
 
         // Payment

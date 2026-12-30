@@ -6,6 +6,7 @@ using GG.Accommodation.Infrastructure.Data;
 using GG.Accommodation.Infrastructure.Repositories;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -43,8 +44,8 @@ public class PropertyRepositoryTests : IClassFixture<DatabaseFixture>
 
         await repo.AddAsync(property);
 
-        var saved = await context.Properties
-            .OfType<RentalProperty>()
+        var saved = await context
+            .Properties.OfType<RentalProperty>()
             .FirstOrDefaultAsync(p => p.Id == property.Id);
 
         Assert.NotNull(saved);
@@ -77,8 +78,8 @@ public class PropertyRepositoryTests : IClassFixture<DatabaseFixture>
 
         await repo.AddAsync(property);
 
-        var saved = await context.Properties
-            .OfType<SalesProperty>()
+        var saved = await context
+            .Properties.OfType<SalesProperty>()
             .FirstOrDefaultAsync(p => p.Id == property.Id);
 
         Assert.NotNull(saved);
@@ -128,12 +129,48 @@ public class PropertyRepositoryTests : IClassFixture<DatabaseFixture>
 
         var props = new Property[]
         {
-            new RentalProperty("R1", "D1", new Address("1", "C", "S", "Z"), new Money(100m,"USD"), Guid.NewGuid(), null, 1,1,100, 1m, 2m),
-            new RentalProperty("R2", "D2", new Address("2", "C", "S", "Z"), new Money(200m,"USD"), Guid.NewGuid(), null, 2,1,200, 2m, 4m),
-            new SalesProperty("S1", "D3", new Address("3", "C", "S", "Z"), new Money(300m,"USD"), Guid.NewGuid(), null, 3,2,300, 300m),
+            new RentalProperty(
+                "R1",
+                "D1",
+                new Address("1", "C", "S", "Z"),
+                new Money(100m, "USD"),
+                Guid.NewGuid(),
+                null,
+                1,
+                1,
+                100,
+                1m,
+                2m
+            ),
+            new RentalProperty(
+                "R2",
+                "D2",
+                new Address("2", "C", "S", "Z"),
+                new Money(200m, "USD"),
+                Guid.NewGuid(),
+                null,
+                2,
+                1,
+                200,
+                2m,
+                4m
+            ),
+            new SalesProperty(
+                "S1",
+                "D3",
+                new Address("3", "C", "S", "Z"),
+                new Money(300m, "USD"),
+                Guid.NewGuid(),
+                null,
+                3,
+                2,
+                300,
+                300m
+            ),
         };
 
-        foreach (var p in props) await repo.AddAsync(p);
+        foreach (var p in props)
+            await repo.AddAsync(p);
 
         var result = await repo.GetAllAsync();
 
@@ -149,12 +186,48 @@ public class PropertyRepositoryTests : IClassFixture<DatabaseFixture>
 
         var props = new Property[]
         {
-            new RentalProperty("R1", "D1", new Address("1", "C", "S", "Z"), new Money(100m,"USD"), Guid.NewGuid(), null, 1,1,100, 1m, 2m),
-            new RentalProperty("R2", "D2", new Address("2", "C", "S", "Z"), new Money(200m,"USD"), Guid.NewGuid(), null, 2,1,200, 2m, 4m),
-            new SalesProperty("S1", "D3", new Address("3", "C", "S", "Z"), new Money(300m,"USD"), Guid.NewGuid(), null, 3,2,300, 300m),
+            new RentalProperty(
+                "R1",
+                "D1",
+                new Address("1", "C", "S", "Z"),
+                new Money(100m, "USD"),
+                Guid.NewGuid(),
+                null,
+                1,
+                1,
+                100,
+                1m,
+                2m
+            ),
+            new RentalProperty(
+                "R2",
+                "D2",
+                new Address("2", "C", "S", "Z"),
+                new Money(200m, "USD"),
+                Guid.NewGuid(),
+                null,
+                2,
+                1,
+                200,
+                2m,
+                4m
+            ),
+            new SalesProperty(
+                "S1",
+                "D3",
+                new Address("3", "C", "S", "Z"),
+                new Money(300m, "USD"),
+                Guid.NewGuid(),
+                null,
+                3,
+                2,
+                300,
+                300m
+            ),
         };
 
-        foreach (var p in props) await repo.AddAsync(p);
+        foreach (var p in props)
+            await repo.AddAsync(p);
 
         var result = await repo.GetByListingTypeAsync(ListingType.Rental);
 
@@ -174,12 +247,48 @@ public class PropertyRepositoryTests : IClassFixture<DatabaseFixture>
 
         var props = new Property[]
         {
-            new RentalProperty("R1", "D1", new Address("1", "C", "S", "Z"), new Money(100m,"USD"), landlordId, null, 1,1,100, 1m, 2m),
-            new RentalProperty("R2", "D2", new Address("2", "C", "S", "Z"), new Money(200m,"USD"), landlordId, null, 2,1,200, 2m, 4m),
-            new SalesProperty("S1", "D3", new Address("3", "C", "S", "Z"), new Money(300m,"USD"), otherLandlordId, null, 3,2,300, 300m),
+            new RentalProperty(
+                "R1",
+                "D1",
+                new Address("1", "C", "S", "Z"),
+                new Money(100m, "USD"),
+                landlordId,
+                null,
+                1,
+                1,
+                100,
+                1m,
+                2m
+            ),
+            new RentalProperty(
+                "R2",
+                "D2",
+                new Address("2", "C", "S", "Z"),
+                new Money(200m, "USD"),
+                landlordId,
+                null,
+                2,
+                1,
+                200,
+                2m,
+                4m
+            ),
+            new SalesProperty(
+                "S1",
+                "D3",
+                new Address("3", "C", "S", "Z"),
+                new Money(300m, "USD"),
+                otherLandlordId,
+                null,
+                3,
+                2,
+                300,
+                300m
+            ),
         };
 
-        foreach (var p in props) await repo.AddAsync(p);
+        foreach (var p in props)
+            await repo.AddAsync(p);
 
         var result = await repo.GetByLandlordAsync(landlordId);
 
@@ -199,12 +308,48 @@ public class PropertyRepositoryTests : IClassFixture<DatabaseFixture>
 
         var props = new Property[]
         {
-            new RentalProperty("R1", "D1", new Address("1", "C", "S", "Z"), new Money(100m,"USD"), Guid.NewGuid(), agentId, 1,1,100, 1m, 2m),
-            new SalesProperty("S1", "D2", new Address("2", "C", "S", "Z"), new Money(200m,"USD"), Guid.NewGuid(), agentId, 2,1,200, 200m),
-            new RentalProperty("R3", "D3", new Address("3", "C", "S", "Z"), new Money(300m,"USD"), Guid.NewGuid(), otherAgentId, 3,2,300, 3m, 6m),
+            new RentalProperty(
+                "R1",
+                "D1",
+                new Address("1", "C", "S", "Z"),
+                new Money(100m, "USD"),
+                Guid.NewGuid(),
+                agentId,
+                1,
+                1,
+                100,
+                1m,
+                2m
+            ),
+            new SalesProperty(
+                "S1",
+                "D2",
+                new Address("2", "C", "S", "Z"),
+                new Money(200m, "USD"),
+                Guid.NewGuid(),
+                agentId,
+                2,
+                1,
+                200,
+                200m
+            ),
+            new RentalProperty(
+                "R3",
+                "D3",
+                new Address("3", "C", "S", "Z"),
+                new Money(300m, "USD"),
+                Guid.NewGuid(),
+                otherAgentId,
+                3,
+                2,
+                300,
+                3m,
+                6m
+            ),
         };
 
-        foreach (var p in props) await repo.AddAsync(p);
+        foreach (var p in props)
+            await repo.AddAsync(p);
 
         var result = await repo.GetByAgentAsync(agentId);
 
@@ -220,15 +365,30 @@ public class PropertyRepositoryTests : IClassFixture<DatabaseFixture>
         var repo = new PropertyRepository(context);
 
         var property = new RentalProperty(
-            "Original", "Desc", new Address("1", "C", "S", "Z"), new Money(100m,"USD"),
-            Guid.NewGuid(), null, 1,1,100, 1m, 2m);
+            "Original",
+            "Desc",
+            new Address("1", "C", "S", "Z"),
+            new Money(100m, "USD"),
+            Guid.NewGuid(),
+            null,
+            1,
+            1,
+            100,
+            1m,
+            2m
+        );
 
         await repo.AddAsync(property);
 
         property.UpdateDetails(
-            "Updated", "New Desc",
-            new Address("2", "C", "S", "Z"), new Money(200m,"USD"),
-            2, 2, 200);
+            "Updated",
+            "New Desc",
+            new Address("2", "C", "S", "Z"),
+            new Money(200m, "USD"),
+            2,
+            2,
+            200
+        );
         await repo.UpdateAsync(property);
 
         var updated = await repo.GetByIdAsync(property.Id);
@@ -246,8 +406,18 @@ public class PropertyRepositoryTests : IClassFixture<DatabaseFixture>
         var repo = new PropertyRepository(context);
 
         var property = new RentalProperty(
-            "To Delete", "Desc", new Address("1", "C", "S", "Z"), new Money(100m,"USD"),
-            Guid.NewGuid(), null, 1,1,100, 1m, 2m);
+            "To Delete",
+            "Desc",
+            new Address("1", "C", "S", "Z"),
+            new Money(100m, "USD"),
+            Guid.NewGuid(),
+            null,
+            1,
+            1,
+            100,
+            1m,
+            2m
+        );
 
         await repo.AddAsync(property);
 
@@ -265,23 +435,26 @@ public class DatabaseFixture : IDisposable
 
     public DatabaseFixture()
     {
-        Factory = new WebApplicationFactory<Program>()
-            .WithWebHostBuilder(builder =>
+        Factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
             {
-                builder.ConfigureServices(services =>
-                {
-                    // Remove existing DbContext registration
-                    var descriptor = services.SingleOrDefault(
-                        d => d.ServiceType == typeof(DbContextOptions<AppDbContext>));
-                    if (descriptor != null) services.Remove(descriptor);
+                // Remove the pooled DbContext and its options so we can
+                // substitute a simple InMemory context.
+                var toRemove = services
+                    .Where(d =>
+                        d.ServiceType == typeof(AppDbContext)
+                        || d.ServiceType == typeof(DbContextOptions<AppDbContext>)
+                    )
+                    .ToList();
+                foreach (var d in toRemove)
+                    services.Remove(d);
 
-                    // Add InMemory database
-                    services.AddDbContext<AppDbContext>(options =>
-                    {
-                        options.UseInMemoryDatabase("TestDb_" + Guid.NewGuid());
-                    });
-                });
+                services.AddDbContext<AppDbContext>(options =>
+                    options.UseInMemoryDatabase("TestDb_" + Guid.NewGuid())
+                );
             });
+        });
     }
 
     public void Dispose()

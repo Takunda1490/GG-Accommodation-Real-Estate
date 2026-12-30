@@ -18,6 +18,8 @@ public class PropertyService : IPropertyService
     private readonly GG.Accommodation.Application.Interfaces.IEmailService _emailService;
     private readonly IImageService _imageService;
     private readonly IListingAccessRepository _listingAccessRepository;
+    private readonly IAuditService _auditService;
+    private readonly ICurrentUser _currentUser;
 
     public PropertyService(
         IPropertyRepository propertyRepository,
@@ -25,7 +27,9 @@ public class PropertyService : IPropertyService
         IUserRepository userRepository,
         GG.Accommodation.Application.Interfaces.IEmailService emailService,
         IImageService imageService,
-        IListingAccessRepository listingAccessRepository
+        IListingAccessRepository listingAccessRepository,
+        IAuditService auditService,
+        ICurrentUser currentUser
     )
     {
         _propertyRepository = propertyRepository;
@@ -34,6 +38,8 @@ public class PropertyService : IPropertyService
         _emailService = emailService;
         _imageService = imageService;
         _listingAccessRepository = listingAccessRepository;
+        _auditService = auditService;
+        _currentUser = currentUser;
     }
 
     // Returns all properties with optional filtering applied
@@ -271,6 +277,7 @@ public class PropertyService : IPropertyService
             );
 
         await _propertyRepository.DeleteAsync(id);
+        await LogAuditAsync("Property", id, "Deleted", null);
     }
 
     public async Task ChangeStatusAsync(
@@ -296,6 +303,7 @@ public class PropertyService : IPropertyService
 
         property.ChangeStatus(newStatus);
         await _propertyRepository.UpdateAsync(property);
+        await LogAuditAsync("Property", id, $"StatusChangedTo:{newStatus}", null);
     }
 
     // Adds an image to a property (only owner, assigned agent, or admin)
@@ -475,6 +483,20 @@ public class PropertyService : IPropertyService
         target.SetPrimary(true);
 
         await _propertyRepository.UpdateAsync(property);
+    }
+
+    private async Task LogAuditAsync(string entityType, Guid entityId, string action, string? details)
+    {
+        var userId = _currentUser.UserId;
+        if (userId is not Guid uid) return;
+        await _auditService.LogAsync(
+            entityType,
+            entityId,
+            action,
+            uid,
+            _currentUser.Email ?? string.Empty,
+            details
+        );
     }
 
     private async Task<HashSet<Guid>> GetAccessibleIdsAsync(List<Property> props, Guid? userId)

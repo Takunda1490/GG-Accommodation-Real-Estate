@@ -5,6 +5,7 @@ using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Domain.ValueObjects;
+using GG.Accommodation.Application.Interfaces;
 
 namespace GG.Accommodation.Application.Services;
 
@@ -14,16 +15,22 @@ public class LeaseService : ILeaseService
     private readonly ILeaseRepository _leaseRepository;
     private readonly IPropertyRepository _propertyRepository;
     private readonly IMapper _mapper;
+    private readonly IAuditService _auditService;
+    private readonly ICurrentUser _currentUser;
 
     public LeaseService(
         ILeaseRepository leaseRepository,
         IPropertyRepository propertyRepository,
-        IMapper mapper
+        IMapper mapper,
+        IAuditService auditService,
+        ICurrentUser currentUser
     )
     {
         _leaseRepository = leaseRepository;
         _propertyRepository = propertyRepository;
         _mapper = mapper;
+        _auditService = auditService;
+        _currentUser = currentUser;
     }
 
     // Returns all leases mapped to DTOs
@@ -117,6 +124,7 @@ public class LeaseService : ILeaseService
         );
 
         await _leaseRepository.UpdateAsync(lease);
+        await LogAuditAsync("Lease", leaseId, "TermsUpdated", null);
     }
 
     public async Task<IEnumerable<LeaseDto>> GetMyLeasesAsync(
@@ -186,6 +194,27 @@ public class LeaseService : ILeaseService
         // into 400).
         lease.ChangeStatus(status);
         await _leaseRepository.UpdateAsync(lease);
+        await LogAuditAsync("Lease", leaseId, $"StatusChangedTo:{status}", null);
         return true;
+    }
+
+    private async Task LogAuditAsync(
+        string entityType,
+        Guid entityId,
+        string action,
+        string? details
+    )
+    {
+        var userId = _currentUser.UserId;
+        if (userId is not Guid uid)
+            return;
+        await _auditService.LogAsync(
+            entityType,
+            entityId,
+            action,
+            uid,
+            _currentUser.Email ?? string.Empty,
+            details
+        );
     }
 }

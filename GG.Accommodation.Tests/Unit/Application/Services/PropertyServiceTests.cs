@@ -14,6 +14,7 @@ namespace GG.Accommodation.Tests.Unit.Application.Services;
 public class PropertyServiceTests
 {
     private readonly Mock<IPropertyRepository> _propertyRepositoryMock;
+    private readonly Mock<IListingAccessRepository> _listingAccessRepositoryMock;
     private readonly IMapper _mapper;
     private readonly PropertyService _propertyService;
     private readonly Guid _landlordId;
@@ -21,6 +22,7 @@ public class PropertyServiceTests
     public PropertyServiceTests()
     {
         _propertyRepositoryMock = new Mock<IPropertyRepository>();
+        _listingAccessRepositoryMock = new Mock<IListingAccessRepository>();
         var config = new MapperConfiguration(cfg =>
         {
             cfg.CreateMap<Address, AddressDto>().ReverseMap();
@@ -35,7 +37,10 @@ public class PropertyServiceTests
             _mapper,
             Mock.Of<IUserRepository>(),
             Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>(),
-            Mock.Of<IImageService>()
+            Mock.Of<IImageService>(),
+            Mock.Of<IListingAccessRepository>(),
+            Mock.Of<IAuditService>(),
+            Mock.Of<ICurrentUser>()
         );
         _landlordId = Guid.NewGuid();
     }

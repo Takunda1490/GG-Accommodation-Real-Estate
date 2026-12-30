@@ -3,6 +3,7 @@ using GG.Accommodation.Application.DTOs;
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
+using GG.Accommodation.Application.Interfaces;
 
 namespace GG.Accommodation.Application.Services;
 
@@ -13,16 +14,22 @@ public class AuthService : IAuthService
     private readonly IUserRepository _userRepository;
     private readonly IPropertyRepository _propertyRepository;
     private readonly IMapper _mapper;
+    private readonly IAuditService _auditService;
+    private readonly ICurrentUser _currentUser;
 
     public AuthService(
         IUserRepository userRepository,
         IPropertyRepository propertyRepository,
-        IMapper mapper
+        IMapper mapper,
+        IAuditService auditService,
+        ICurrentUser currentUser
     )
     {
         _userRepository = userRepository;
         _propertyRepository = propertyRepository;
         _mapper = mapper;
+        _auditService = auditService;
+        _currentUser = currentUser;
     }
 
     // Returns the role name for a given user ID
@@ -74,6 +81,7 @@ public class AuthService : IAuthService
 
         user.ChangeRole(newRole);
         await _userRepository.UpdateAsync(user);
+        await LogAuditAsync("User", userId, $"RoleChangedTo:{newRole}", null);
         return true;
     }
 
@@ -119,6 +127,7 @@ public class AuthService : IAuthService
 
         user.SetActive(active);
         await _userRepository.UpdateAsync(user);
+        await LogAuditAsync("User", id, active ? "Activated" : "Deactivated", null);
         return true;
     }
 
@@ -129,6 +138,21 @@ public class AuthService : IAuthService
             return false;
 
         await _userRepository.DeleteAsync(id);
+        await LogAuditAsync("User", id, "Deleted", null);
         return true;
+    }
+
+    private async Task LogAuditAsync(string entityType, Guid entityId, string action, string? details)
+    {
+        var userId = _currentUser.UserId;
+        if (userId is not Guid uid) return;
+        await _auditService.LogAsync(
+            entityType,
+            entityId,
+            action,
+            uid,
+            _currentUser.Email ?? string.Empty,
+            details
+        );
     }
 }

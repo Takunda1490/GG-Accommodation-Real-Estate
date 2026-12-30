@@ -78,6 +78,12 @@ builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IListingAccessRepository, ListingAccessRepository>();
 builder.Services.AddScoped<IListingAccessService, ListingAccessService>();
 
+// Register audit log repository/service + current-user accessor
+builder.Services.AddScoped<IAuditRepository, AuditRepository>();
+builder.Services.AddScoped<IAuditService, AuditService>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<GG.Accommodation.Application.Interfaces.ICurrentUser, GG.Accommodation.API.Services.HttpContextCurrentUser>();
+
 builder.Services.AddScoped<IAdminStatsService, AdminStatsService>();
 
 // Register HttpClient for Paynow service
