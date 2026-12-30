@@ -19,6 +19,7 @@ public class PaymentRepository : IPaymentRepository
     {
         return await _context
             .Payments.Include(p => p.Lease)
+                .ThenInclude(l => l.Property)
             .Include(p => p.Tenant)
             .FirstOrDefaultAsync(p => p.Id == id);
     }
@@ -192,7 +193,11 @@ public class PaymentRepository : IPaymentRepository
 
     public async Task<Payment?> GetByTransactionIdAsync(string transactionId)
     {
-        return await _context.Payments.FirstOrDefaultAsync(p => p.TransactionId == transactionId);
+        return await _context
+            .Payments.Include(p => p.Lease)
+                .ThenInclude(l => l.Property)
+            .Include(p => p.Tenant)
+            .FirstOrDefaultAsync(p => p.TransactionId == transactionId);
     }
 
     public async Task<IEnumerable<Payment>> GetUpcomingPaymentsAsync(int withinDays)

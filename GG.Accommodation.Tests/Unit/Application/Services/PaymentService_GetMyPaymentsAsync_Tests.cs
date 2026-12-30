@@ -39,7 +39,8 @@ public class PaymentService_GetMyPaymentsAsync_Tests
             _mapper,
             Mock.Of<IPaynowService>(),
             Mock.Of<IAuditService>(),
-            Mock.Of<ICurrentUser>()
+            Mock.Of<ICurrentUser>(),
+            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>()
         );
     }
 

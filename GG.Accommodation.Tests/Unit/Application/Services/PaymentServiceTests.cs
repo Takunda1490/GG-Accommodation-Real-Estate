@@ -1,11 +1,11 @@
 using AutoMapper;
+using GG.Accommodation.Application.DTOs;
 using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Application.Services;
 using GG.Accommodation.Domain.Entities;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
 using GG.Accommodation.Domain.ValueObjects;
-using GG.Accommodation.Application.DTOs;
 using Moq;
 using Xunit;
 
@@ -39,7 +39,8 @@ public class PaymentServiceTests
             _mapper,
             Mock.Of<IPaynowService>(),
             Mock.Of<IAuditService>(),
-            Mock.Of<ICurrentUser>()
+            Mock.Of<ICurrentUser>(),
+            Mock.Of<GG.Accommodation.Application.Interfaces.IEmailService>()
         );
     }
 

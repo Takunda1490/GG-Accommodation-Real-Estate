@@ -1,8 +1,8 @@
 using AutoMapper;
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Application.Interfaces;
 using GG.Accommodation.Domain.Enums;
 using GG.Accommodation.Domain.Interfaces;
-using GG.Accommodation.Application.Interfaces;
 
 namespace GG.Accommodation.Application.Services;
 
@@ -13,13 +13,15 @@ public class PaymentService : IPaymentService
     private readonly IPaynowService _paynowService;
     private readonly IAuditService _auditService;
     private readonly ICurrentUser _currentUser;
+    private readonly GG.Accommodation.Application.Interfaces.IEmailService _emailService;
 
     public PaymentService(
         IPaymentRepository paymentRepository,
         IMapper mapper,
         IPaynowService paynowService,
         IAuditService auditService,
-        ICurrentUser currentUser
+        ICurrentUser currentUser,
+        GG.Accommodation.Application.Interfaces.IEmailService emailService
     )
     {
         _paymentRepository = paymentRepository;
@@ -27,6 +29,7 @@ public class PaymentService : IPaymentService
         _paynowService = paynowService;
         _auditService = auditService;
         _currentUser = currentUser;
+        _emailService = emailService;
     }
 
     public async Task<IEnumerable<PaymentDto>> GetMyPaymentsAsync(
@@ -99,6 +102,7 @@ public class PaymentService : IPaymentService
         );
         _paymentRepository.Update(payment);
         await LogAuditAsync("Payment", id, "MarkedPaid", null);
+        await SendReceiptAsync(payment);
         return true;
     }
 
@@ -133,53 +137,78 @@ public class PaymentService : IPaymentService
     }
 
     public async Task<PaymentPurchaseResponseDto> InitiatePaymentPurchaseAsync(
-    Guid paymentId, Guid currentUserId, string email, string phone,
-    string returnUrl, string resultUrl, string currentUserRole)
-{
-    if (currentUserRole != "Tenant" && currentUserRole != "Admin")
-        throw new UnauthorizedAccessException("Only tenants can initiate rent payments.");
+        Guid paymentId,
+        Guid currentUserId,
+        string email,
+        string phone,
+        string returnUrl,
+        string resultUrl,
+        string currentUserRole
+    )
+    {
+        if (currentUserRole != "Tenant" && currentUserRole != "Admin")
+            throw new UnauthorizedAccessException("Only tenants can initiate rent payments.");
 
-    var payment = await _paymentRepository.GetByIdAsync(paymentId);
-    if (payment == null) throw new KeyNotFoundException("Payment not found.");
-    if (payment.TenantId != currentUserId)
-        throw new UnauthorizedAccessException("You can only pay your own payments.");
-    if (payment.Status != PaymentStatus.Pending && payment.Status != PaymentStatus.Overdue)
-        throw new InvalidOperationException("Payment is not payable.");
+        var payment = await _paymentRepository.GetByIdAsync(paymentId);
+        if (payment == null)
+            throw new KeyNotFoundException("Payment not found.");
+        if (payment.TenantId != currentUserId)
+            throw new UnauthorizedAccessException("You can only pay your own payments.");
+        if (payment.Status != PaymentStatus.Pending && payment.Status != PaymentStatus.Overdue)
+            throw new InvalidOperationException("Payment is not payable.");
 
-    var reference = $"PAY-{paymentId:N}";
-    var init = await _paynowService.InitiatePaymentAsync(
-        reference, payment.Amount.Amount, email, phone, returnUrl, resultUrl,
-        description: $"Rent payment {payment.Period}");
+        var reference = $"PAY-{paymentId:N}";
+        var init = await _paynowService.InitiatePaymentAsync(
+            reference,
+            payment.Amount.Amount,
+            email,
+            phone,
+            returnUrl,
+            resultUrl,
+            description: $"Rent payment {payment.Period}"
+        );
 
-    if (!init.Success)
-        return new PaymentPurchaseResponseDto(string.Empty, string.Empty, false, init.Error);
+        if (!init.Success)
+            return new PaymentPurchaseResponseDto(string.Empty, string.Empty, false, init.Error);
 
-    payment.SetPendingTransaction(init.PaynowReference);
-    _paymentRepository.Update(payment);
+        payment.SetPendingTransaction(init.PaynowReference);
+        _paymentRepository.Update(payment);
 
-    return new PaymentPurchaseResponseDto(init.PaynowReference, init.RedirectUrl, true);
-}
+        return new PaymentPurchaseResponseDto(init.PaynowReference, init.RedirectUrl, true);
+    }
 
-public async Task ConfirmPaymentFromWebhookAsync(string paynowReference, bool isPaid)
-{
-    var payment = await _paymentRepository.GetByTransactionIdAsync(paynowReference);
-    if (payment == null) return;
+    public async Task ConfirmPaymentFromWebhookAsync(string paynowReference, bool isPaid)
+    {
+        var payment = await _paymentRepository.GetByTransactionIdAsync(paynowReference);
+        if (payment == null)
+            return;
 
-    if (isPaid)
-        payment.MarkAsPaid(paynowReference, "Paynow");
-    else
-        payment.MarkAsFailed("Paynow payment failed");
-
-    _paymentRepository.Update(payment);
-}
+        if (isPaid)
+        {
+            payment.MarkAsPaid(paynowReference, "Paynow");
+            _paymentRepository.Update(payment);
+            await SendReceiptAsync(payment);
+        }
+        else
+        {
+            payment.MarkAsFailed("Paynow payment failed");
+            _paymentRepository.Update(payment);
+        }
+    }
 
     // Records an audit entry for the acting admin, if there is one. Skips silently
     // for background/system contexts with no user (e.g. webhook/worker calls that
     // don't carry a subject claim).
-    private async Task LogAuditAsync(string entityType, Guid entityId, string action, string? details)
+    private async Task LogAuditAsync(
+        string entityType,
+        Guid entityId,
+        string action,
+        string? details
+    )
     {
         var userId = _currentUser.UserId;
-        if (userId is not Guid uid) return;
+        if (userId is not Guid uid)
+            return;
         await _auditService.LogAsync(
             entityType,
             entityId,
@@ -188,5 +217,39 @@ public async Task ConfirmPaymentFromWebhookAsync(string paynowReference, bool is
             _currentUser.Email ?? string.Empty,
             details
         );
+    }
+
+    // Best-effort — sends a receipt email when a payment is marked paid.
+    // Skips silently if the tenant email is missing or the send fails.
+    private async Task SendReceiptAsync(Domain.Entities.Payment payment)
+    {
+        if (string.IsNullOrWhiteSpace(payment.Tenant?.Email))
+            return;
+
+        try
+        {
+            var receipt = new Domain.Notifications.PaymentReceiptEmail(
+                userName: payment.Tenant.FullName ?? "there",
+                propertyTitle: payment.Lease?.Property?.Title ?? "your rental property",
+                amount: payment.Amount.Amount,
+                currency: payment.Amount.Currency,
+                period: payment.Period,
+                paymentMethod: payment.PaymentMethod ?? "Paynow",
+                transactionId: payment.TransactionId ?? "—",
+                paidDate: (payment.PaidDate ?? DateTime.UtcNow).ToString("yyyy-MM-dd")
+            );
+
+            await _emailService.SendEmailAsync(
+                payment.Tenant.Email,
+                payment.Tenant.FullName ?? "",
+                receipt.Subject,
+                receipt.HtmlBody,
+                receipt.TextBody
+            );
+        }
+        catch
+        {
+            // Best-effort — never let receipt failure block the paid transition.
+        }
     }
 }
