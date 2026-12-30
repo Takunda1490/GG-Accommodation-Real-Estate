@@ -87,6 +87,38 @@ public class LeaseService : ILeaseService
         return lease.Id;
     }
 
+    // Updates a lease's terms (dates, rent, deposit). Admins, the lease's
+    // landlord, or the assigned agent may edit.
+    public async Task UpdateLeaseTermsAsync(
+        Guid leaseId,
+        UpdateLeaseDto dto,
+        Guid currentUserId,
+        string currentUserRole
+    )
+    {
+        var lease = await _leaseRepository.GetByIdAsync(leaseId);
+        if (lease == null)
+            throw new KeyNotFoundException("Lease not found.");
+
+        if (
+            currentUserRole != nameof(Role.Admin)
+            && lease.LandlordId != currentUserId
+            && lease.AgentId != currentUserId
+        )
+            throw new UnauthorizedAccessException(
+                "You can only update leases you own or are assigned to."
+            );
+
+        lease.UpdateTerms(
+            dto.StartDate,
+            dto.EndDate,
+            new Money(dto.MonthlyRent.Amount, dto.MonthlyRent.Currency),
+            new Money(dto.SecurityDeposit.Amount, dto.SecurityDeposit.Currency)
+        );
+
+        await _leaseRepository.UpdateAsync(lease);
+    }
+
     public async Task<IEnumerable<LeaseDto>> GetMyLeasesAsync(
         Guid currentUserId,
         string currentUserRole

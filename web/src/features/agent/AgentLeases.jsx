@@ -69,12 +69,20 @@ export default function AgentLeases() {
       key: 'actions',
       header: 'Actions',
       render: (l) => (
-        <Link
-          to={`/leases/${l.id}`}
-          className="px-3 py-1 text-sm bg-dark text-white rounded hover:bg-gray-800"
-        >
-          View
-        </Link>
+        <div className="flex gap-2">
+          <Link
+            to={`/leases/${l.id}`}
+            className="px-3 py-1 text-sm bg-dark text-white rounded hover:bg-gray-800"
+          >
+            View
+          </Link>
+          <Link
+            to={`/agent/leases/${l.id}/edit`}
+            className="px-3 py-1 text-sm bg-gray-600 text-white rounded hover:bg-gray-700"
+          >
+            Edit
+          </Link>
+        </div>
       ),
     },
   ];

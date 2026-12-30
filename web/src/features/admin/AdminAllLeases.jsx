@@ -157,6 +157,12 @@ export default function AdminAllLeases() {
           >
             View
           </Link>
+          <Link
+            to={`/admin/leases/${l.id}/edit`}
+            className="px-3 py-1 text-sm bg-gray-600 text-white rounded hover:bg-gray-700"
+          >
+            Edit
+          </Link>
           <button
             onClick={() =>
               setPendingDelete({

@@ -86,6 +86,30 @@ public class LeasesController : ControllerBase
         }
     }
 
+    // PUT: api/leases/{id}/terms
+    // Updates a lease's terms (dates, rent, deposit). Landlord, assigned agent,
+    // or admin.
+    [HttpPut("{id:guid}/terms")]
+    [Authorize(Policy = "LandlordOrAgentOrAdmin")]
+    public async Task<IActionResult> UpdateLeaseTerms(Guid id, [FromBody] UpdateLeaseDto dto)
+    {
+        var userId = User.GetUserId();
+        var userRole = User.GetAppRole();
+        try
+        {
+            await _leaseService.UpdateLeaseTermsAsync(id, dto, userId, userRole);
+            return NoContent();
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound($"Lease with ID {id} not found.");
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
     // GET: api/leases/my
     // Returns leases for current user (landlord sees their properties' leases, tenant sees their leases)
     [HttpGet("my")]

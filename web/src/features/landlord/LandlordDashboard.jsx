@@ -179,6 +179,9 @@ export default function LandlordDashboard() {
                   <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
                     Status
                   </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
@@ -198,6 +201,14 @@ export default function LandlordDashboard() {
                         <span className="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">
                           Active
                         </span>
+                      </td>
+                      <td className="px-4 py-4">
+                        <Link
+                          to={`/landlord/leases/${lease.id}/edit`}
+                          className="text-accent hover:underline"
+                        >
+                          Edit
+                        </Link>
                       </td>
                     </tr>
                   ))}
