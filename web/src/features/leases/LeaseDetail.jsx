@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import heroImg from '../../assets/hero.png';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useCallback } from 'react';
 
 export default function LeaseDetail() {
   const { id } = useParams();
@@ -11,11 +12,7 @@ export default function LeaseDetail() {
   const { session } = useAuth();
 
   // --- Fetch lease details from backend API ---
-  useEffect(() => {
-    fetchLease();
-  }, [id, session]);
-
-  async function fetchLease() {
+  const fetchLease = useCallback(async () => {
     if (!session?.access_token) {
       setLoading(false);
       return;
@@ -40,7 +37,11 @@ export default function LeaseDetail() {
     } finally {
       setLoading(false);
     }
-  }
+  },[id, session, navigate]);
+
+  useEffect(() => {
+    fetchLease();
+  }, [fetchLease]);
 
   if (loading) return <p className="text-center text-gray-500 py-8">Loading lease...</p>;
   if (!lease) return null;

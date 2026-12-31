@@ -1,11 +1,10 @@
 import { useAuth } from '../../features/auth/AuthContext';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useState, useEffect, useCallback } from 'react';
 import { apiFetch } from '../../shared/lib/api';
 
 export default function TenantPayments() {
   const { user, role } = useAuth();
-  const location = useLocation();
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -34,7 +33,7 @@ export default function TenantPayments() {
     if (new URLSearchParams(window.location.search).get('payment') === 'return') {
       loadPayments();
     }
-  }, [loadPayments, window.location.search]);
+  }, [loadPayments]);
 
   const openPay = (p) => {
     setPayForm({ email: user?.email || '', phone: '' });

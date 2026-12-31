@@ -1,3 +1,5 @@
+/* eslint-disable react-refresh/only-export-components */
+
 import { createContext, useContext, useEffect, useState } from 'react';
 import { supabase } from '../../shared/lib/supabase';
 
@@ -12,13 +14,16 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     // Fetch existing session on mount
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      setLoading(false);
-    }).catch(() => {
-      setLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data: { session } }) => {
+        setSession(session);
+        setUser(session?.user ?? null);
+        setLoading(false);
+      })
+      .catch(() => {
+        setLoading(false);
+      });
 
     // Listen for auth state changes (sign-in, sign-out, token refresh, etc.)
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -33,11 +38,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   // Derive user role from app_metadata (set by custom access token hook) or user_metadata (set at registration)
-  const role = user?.app_metadata?.app_role
-    ?? session?.user?.app_metadata?.app_role
-    ?? user?.user_metadata?.role
-    ?? session?.user?.user_metadata?.role
-    ?? null;
+  const role =
+    user?.app_metadata?.app_role ??
+    session?.user?.app_metadata?.app_role ??
+    user?.user_metadata?.role ??
+    session?.user?.user_metadata?.role ??
+    null;
 
   // --- Sign in with OAuth provider (Google, GitHub, etc.) ---
   const signIn = async (provider) => {

@@ -5,12 +5,11 @@ import { useToast } from '../../shared/context/ToastContext';
 import { useAuth } from '../../features/auth/AuthContext';
 
 export default function AgentCreateLease() {
-  const { user, role } = useAuth();
+  const { user } = useAuth();
   const { success, error: toastError } = useToast();
   const navigate = useNavigate();
 
   const [properties, setProperties] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     propertyId: '',
@@ -31,7 +30,7 @@ export default function AgentCreateLease() {
         toastError(err.message || 'Failed to load properties');
       }
     })();
-  }, []);
+  }, [toastError]);
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 

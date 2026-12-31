@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../../features/auth/AuthContext';
 import NotificationDropdown from './NotificationDropdown';
 

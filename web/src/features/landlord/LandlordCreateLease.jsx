@@ -31,7 +31,7 @@ export default function LandlordCreateLease() {
         toastError(err.message || 'Failed to load properties');
       }
     })();
-  }, []);
+  }, [toastError]);
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 

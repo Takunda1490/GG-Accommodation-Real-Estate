@@ -26,7 +26,7 @@ export default function AgentDashboard() {
       }
     };
     load();
-  }, []);
+  }, [toastError]);
 
   const applyDelete = async (id) => {
     try {

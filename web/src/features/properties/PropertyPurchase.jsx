@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 
 export default function PropertyPurchase() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { session } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);

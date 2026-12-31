@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../features/auth/AuthContext';
 import { useNavigate } from 'react-router-dom';
 
@@ -53,7 +53,7 @@ const NotificationCenter = () => {
         } else {
           setError('Failed to load notifications');
         }
-      } catch (err) {
+      } catch {
         setError('Failed to load notifications');
       } finally {
         setLoading(false);
@@ -121,7 +121,6 @@ const NotificationCenter = () => {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
       if (response.ok) {
-        const count = await response.json();
         setNotifications((prev) =>
           prev.map((n) => ({ ...n, isRead: true, readAt: new Date().toISOString() }))
         );

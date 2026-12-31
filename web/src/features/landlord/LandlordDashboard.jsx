@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../../shared/lib/supabase';
 
 export default function LandlordDashboard() {
-  const { user, role, signOut } = useAuth();
+  const { user, role } = useAuth();
   const [properties, setProperties] = useState([]);
   const [leases, setLeases] = useState([]);
   const [loading, setLoading] = useState(true);

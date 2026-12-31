@@ -23,7 +23,7 @@ export default function ContactForm({ compact = false }) {
     try {
       await new Promise((resolve) => setTimeout(resolve, 1000));
       setSubmitted(true);
-    } catch (err) {
+    } catch {
       alert('Failed to send message. Please try again.');
     } finally {
       setSubmitting(false);

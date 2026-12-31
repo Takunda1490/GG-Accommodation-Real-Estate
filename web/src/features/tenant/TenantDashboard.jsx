@@ -1,10 +1,9 @@
 import { useAuth } from '../../features/auth/AuthContext';
-import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { supabase } from '../../shared/lib/supabase';
 
 export default function TenantDashboard() {
-  const { user, role, signOut } = useAuth();
+  const { user, role } = useAuth();
   const [lease, setLease] = useState(null);
   const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);

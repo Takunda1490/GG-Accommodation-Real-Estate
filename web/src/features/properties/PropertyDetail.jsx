@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import heroImg from '../../assets/hero.png';
 import { useAuth } from '../../features/auth/AuthContext';
@@ -62,11 +62,7 @@ export default function PropertyDetail() {
     }
   };
 
-  useEffect(() => {
-    fetchData();
-  }, [id, session]);
-
-  async function fetchData() {
+  const fetchData = useCallback(async () => {
     if (!session?.access_token) {
       setLoading(false);
       return;
@@ -99,7 +95,11 @@ export default function PropertyDetail() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [id, navigate, session]);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   // --- Loading ---
   if (loading) return <p className="text-center text-gray-500 py-8">Loading property...</p>;

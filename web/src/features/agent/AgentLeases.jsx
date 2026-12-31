@@ -7,7 +7,7 @@ import DataTable from '../admin/DataTable';
 import StatusBadge from '../admin/StatusBadge';
 
 export default function AgentLeases() {
-  const { success, error: toastError } = useToast();
+  const { error: toastError } = useToast();
   const [leases, setLeases] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,7 +24,7 @@ export default function AgentLeases() {
       }
     };
     load();
-  }, []);
+  }, [toastError]);
 
   if (loading) {
     return (

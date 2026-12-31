@@ -4,7 +4,6 @@ import { apiFetch, qs } from '../../shared/lib/api';
 import { useToast } from '../../shared/context/ToastContext';
 import PageHeader from './PageHeader';
 import DataTable from './DataTable';
-import StatusBadge from './StatusBadge';
 import ConfirmDialog from './ConfirmDialog';
 
 const PAGE_SIZE = 20;

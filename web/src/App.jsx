@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { Routes, Route, Outlet } from 'react-router-dom';
 import PageTransition from './shared/components/PageTransition';
 import { ProtectedRoute } from './shared/components/ProtectedRoute';
 import Login from './features/auth/Login';

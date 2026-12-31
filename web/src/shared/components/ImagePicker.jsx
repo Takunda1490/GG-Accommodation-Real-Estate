@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import imageCompression from 'browser-image-compression';
 
 // --- Compression options for browser-image-compression ---
@@ -10,11 +10,11 @@ const COMPRESSION_OPTIONS = {
   initialQuality: 0.8,
 };
 
-const ImagePicker = ({ 
-  propertyId, 
-  onImagesChange, 
+const ImagePicker = ({
+  propertyId,
+  onImagesChange,
   initialImages = [],
-  isReadOnly = false 
+  isReadOnly = false
 }) => {
   // --- Component state ---
   const [images, setImages] = useState(initialImages);
@@ -144,7 +144,7 @@ const ImagePicker = ({
   const handleDrop = (e) => {
     e.preventDefault();
     setDragOver(false);
-    
+
     const file = e.dataTransfer.files[0];
     if (file) {
       if (!file.type.startsWith('image/')) {
@@ -175,8 +175,8 @@ const ImagePicker = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {images.map((image, index) => (
             <div key={image.id} className="relative aspect-[4/3] rounded-lg overflow-hidden bg-gray-100 border border-gray-200">
-              <img 
-                src={image.imageUrl} 
+              <img
+                src={image.imageUrl}
                 alt={`Property image ${index + 1}`}
                 loading="lazy"
                 className="w-full h-full object-cover"
@@ -210,8 +210,8 @@ const ImagePicker = ({
       {error && (
         <div className="flex justify-between items-center p-3 bg-red-50 border border-red-100 rounded-lg text-red-600 mb-4 text-sm" role="alert">
           <span>{error}</span>
-          <button 
-            onClick={() => setError(null)} 
+          <button
+            onClick={() => setError(null)}
             aria-label="Dismiss error"
             className="ml-2 hover:text-red-800 text-xl font-medium"
           >
@@ -221,7 +221,7 @@ const ImagePicker = ({
       )}
 
       {/* Drag & drop upload zone */}
-      <div 
+      <div
         className={`border-2 rounded-xl p-8 text-center cursor-pointer transition-all duration-200 ${dragOver || uploading ? 'border-accent bg-accent-100' : 'border-dashed border-gray-300 hover:border-accent hover:bg-accent-50'}`}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
@@ -265,8 +265,8 @@ const ImagePicker = ({
                   <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
                 </svg>
               </button>
-              <img 
-                src={image.imageUrl} 
+              <img
+                src={image.imageUrl}
                 alt={`Property image ${index + 1}`}
                 loading="lazy"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-200"

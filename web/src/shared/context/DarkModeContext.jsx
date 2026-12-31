@@ -1,3 +1,5 @@
+/* eslint-disable react-refresh/only-export-components */
+
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 
 // --- Theme types (documentation only, not enforced at runtime) ---

@@ -42,7 +42,7 @@ export default function AdminCreateLease() {
         toastError(err.message || 'Failed to load data');
       }
     })();
-  }, []);
+  }, [toastError]);
 
   const handleChange = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 

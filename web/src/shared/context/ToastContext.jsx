@@ -1,3 +1,5 @@
+/* eslint-disable react-refresh/only-export-components */
+
 import { createContext, useCallback, useContext, useState } from 'react';
 
 // --- Toast context: lightweight success/error notifications for mutations ---
@@ -21,7 +23,7 @@ export function ToastProvider({ children }) {
       }
       return id;
     },
-    [dismiss],
+    [dismiss]
   );
 
   const success = useCallback((message) => push(message, 'success'), [push]);

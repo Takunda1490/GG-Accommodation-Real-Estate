@@ -75,7 +75,7 @@ export default function AdminPayments() {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [page, statusFilter, debouncedSearch, toastError]
+    [page, statusFilter, debouncedSearch, toastError, sort.key, sort.dir]
   );
 
   const runAction = async () => {

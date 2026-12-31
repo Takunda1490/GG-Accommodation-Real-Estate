@@ -22,6 +22,8 @@ export default function AdminAllLeases() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [sort, setSort] = useState({ key: null, dir: 'asc' });
+  const [pendingDelete, setPendingDelete] = useState(null);
+  const [pendingStatus, setPendingStatus] = useState(null);
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedSearch(search), 250);
@@ -59,7 +61,7 @@ export default function AdminAllLeases() {
         if (!signal?.aborted) setLoading(false);
       }
     },
-    [page, statusFilter, debouncedSearch, toastError]
+    [page, statusFilter, debouncedSearch, toastError, sort.key, sort.dir]
   );
 
   useEffect(() => {
