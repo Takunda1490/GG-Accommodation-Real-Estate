@@ -1,10 +1,10 @@
+using System.IO;
+using System.Threading.Tasks;
 using GG.Accommodation.Domain.Interfaces;
 using Imagekit;
 using Imagekit.Core;
 using Imagekit.Models.Files;
 using Microsoft.Extensions.Configuration;
-using System.IO;
-using System.Threading.Tasks;
 
 namespace GG.Accommodation.Infrastructure.Services;
 
@@ -19,23 +19,29 @@ public class ImageKitService : IImageService
     {
         var publicKey = configuration["ImageKit:PublicKey"];
         var privateKey = configuration["ImageKit:PrivateKey"];
-        _urlEndpoint = configuration["ImageKit:UrlEndpoint"];
+        _urlEndpoint = configuration["ImageKit:UrlEndpoint"]!;
 
-        if (string.IsNullOrEmpty(publicKey) || string.IsNullOrEmpty(privateKey) || string.IsNullOrEmpty(_urlEndpoint))
+        if (
+            string.IsNullOrEmpty(publicKey)
+            || string.IsNullOrEmpty(privateKey)
+            || string.IsNullOrEmpty(_urlEndpoint)
+        )
         {
-            throw new InvalidOperationException("ImageKit credentials not configured in User Secrets.");
+            throw new InvalidOperationException(
+                "ImageKit credentials not configured in User Secrets."
+            );
         }
 
-        var options = new ClientOptions
-        {
-            PrivateKey = privateKey,
-            Password = publicKey
-        };
+        var options = new ClientOptions { PrivateKey = privateKey, Password = publicKey };
         _client = new ImageKitClient(options);
     }
 
     // Uploads an image stream to ImageKit and returns the public URL
-    public async Task<string> UploadImageAsync(Stream imageStream, string fileName, string contentType)
+    public async Task<string> UploadImageAsync(
+        Stream imageStream,
+        string fileName,
+        string contentType
+    )
     {
         using var memoryStream = new MemoryStream();
         await imageStream.CopyToAsync(memoryStream);
@@ -46,11 +52,12 @@ public class ImageKitService : IImageService
             File = fileBytes,
             FileName = fileName,
             UseUniqueFileName = true,
-            Folder = "/properties"
+            Folder = "/properties",
         };
 
         var response = await _client.Files.Upload(uploadParams);
-        return response.Url;
+        return response.Url
+            ?? throw new InvalidOperationException("ImageKit did not return a URL.");
     }
 
     // Deletes an image from ImageKit by extracting the file ID from the URL

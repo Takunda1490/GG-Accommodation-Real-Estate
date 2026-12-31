@@ -7,11 +7,11 @@ public class Payment : AuditableEntity
 {
     public Guid LeaseId { get; private set; }
     public Guid TenantId { get; private set; }
-    public Money Amount { get; private set; }
+    public Money Amount { get; private set; } = null!;
     public DateTime DueDate { get; private set; }
     public DateTime? PaidDate { get; private set; }
     public PaymentStatus Status { get; private set; }
-    public string Period { get; private set; } // e.g., "2024-01", "Jan 2024"
+    public string Period { get; private set; } = null!; // e.g., "2024-01", "Jan 2024"
     public string? TransactionId { get; private set; }
     public string? PaymentMethod { get; private set; }
     public string? Notes { get; private set; }

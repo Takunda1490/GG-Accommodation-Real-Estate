@@ -21,7 +21,8 @@ public class ListingAccessController : ControllerBase
 
     public ListingAccessController(
         IListingAccessService listingAccessService,
-        IPaynowService paynowService)
+        IPaynowService paynowService
+    )
     {
         _listingAccessService = listingAccessService;
         _paynowService = paynowService;
@@ -41,13 +42,13 @@ public class ListingAccessController : ControllerBase
     // Initiates a Paynow payment for listing access and returns the redirect URL.
     [HttpPost("purchase")]
     public async Task<ActionResult<PurchaseListingAccessResponseDto>> Purchase(
-        [FromBody] PurchaseListingAccessDto dto)
+        [FromBody] PurchaseListingAccessDto dto
+    )
     {
         var userId = User.GetUserId();
 
         // Build return/result URLs
-        var baseUrl = Request.Headers["Origin"].ToString()
-                      ?? $"{Request.Scheme}://{Request.Host}";
+        var baseUrl = Request.Headers["Origin"].ToString() ?? $"{Request.Scheme}://{Request.Host}";
         var returnUrl = $"{baseUrl}/properties/{dto.PropertyId}?payment=return";
         var resultUrl = $"{Request.Scheme}://{Request.Host}/api/listing-access/webhook";
 
@@ -57,7 +58,8 @@ public class ListingAccessController : ControllerBase
             dto.Email,
             dto.Phone,
             returnUrl,
-            resultUrl);
+            resultUrl
+        );
 
         if (!result.Success)
             return BadRequest(new { error = result.Error });
@@ -75,7 +77,7 @@ public class ListingAccessController : ControllerBase
         var parameters = new Dictionary<string, string>();
         foreach (var key in Request.Form.Keys)
         {
-            parameters[key] = Request.Form[key];
+            parameters[key] = Request.Form[key].ToString();
         }
 
         var isPaid = await _paynowService.ProcessResultNotificationAsync(parameters);
@@ -104,7 +106,9 @@ public class ListingAccessController : ControllerBase
     // Returns listing access records for a property (owner/admin only).
     [HttpGet("property/{propertyId:guid}")]
     [Authorize(Policy = "AgentOrAdmin")]
-    public async Task<ActionResult<IEnumerable<ListingAccessDto>>> GetAccessByProperty(Guid propertyId)
+    public async Task<ActionResult<IEnumerable<ListingAccessDto>>> GetAccessByProperty(
+        Guid propertyId
+    )
     {
         var accesses = await _listingAccessService.GetAccessByPropertyAsync(propertyId);
         return Ok(accesses);

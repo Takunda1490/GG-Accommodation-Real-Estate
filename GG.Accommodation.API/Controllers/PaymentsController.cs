@@ -1,8 +1,8 @@
 using GG.Accommodation.Application.DTOs;
+using GG.Accommodation.Domain.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PaymentService = GG.Accommodation.Application.Services;
-using GG.Accommodation.Domain.Interfaces;
 
 namespace GG.Accommodation.API.Controllers;
 
@@ -13,7 +13,10 @@ public class PaymentsController : ControllerBase
     private readonly PaymentService.IPaymentService _paymentService;
     private readonly IPaynowService _paynowService;
 
-    public PaymentsController(PaymentService.IPaymentService paymentService, IPaynowService paynowService)
+    public PaymentsController(
+        PaymentService.IPaymentService paymentService,
+        IPaynowService paynowService
+    )
     {
         _paymentService = paymentService;
         _paynowService = paynowService;
@@ -135,33 +138,41 @@ public class PaymentsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/pay")]
-[Authorize(Policy = "TenantOrAdmin")]
-public async Task<ActionResult<PaymentPurchaseResponseDto>> InitiatePayment(
-    Guid id, [FromBody] InitiatePaymentPurchaseDto dto)
-{
-    var baseUrl = $"{Request.Scheme}://{Request.Host}";
-    var result = await _paymentService.InitiatePaymentPurchaseAsync(
-        id, User.GetUserId(), dto.Email, dto.Phone,
-        $"{baseUrl}/tenant/payments?payment=return",
-        $"{baseUrl}/api/payments/webhook",
-        User.GetAppRole());
+    [Authorize(Policy = "TenantOrAdmin")]
+    public async Task<ActionResult<PaymentPurchaseResponseDto>> InitiatePayment(
+        Guid id,
+        [FromBody] InitiatePaymentPurchaseDto dto
+    )
+    {
+        var baseUrl = $"{Request.Scheme}://{Request.Host}";
+        var result = await _paymentService.InitiatePaymentPurchaseAsync(
+            id,
+            User.GetUserId(),
+            dto.Email,
+            dto.Phone,
+            $"{baseUrl}/tenant/payments?payment=return",
+            $"{baseUrl}/api/payments/webhook",
+            User.GetAppRole()
+        );
 
-    if (!result.Success) return BadRequest(new { error = result.Error });
-    return Ok(result);
-}
+        if (!result.Success)
+            return BadRequest(new { error = result.Error });
+        return Ok(result);
+    }
 
-[AllowAnonymous]
-[HttpPost("webhook")]
-public async Task<IActionResult> Webhook()
-{
-    var parameters = new Dictionary<string, string>();
-    foreach (var key in Request.Form.Keys) parameters[key] = Request.Form[key];
+    [AllowAnonymous]
+    [HttpPost("webhook")]
+    public async Task<IActionResult> Webhook()
+    {
+        var parameters = new Dictionary<string, string>();
+        foreach (var key in Request.Form.Keys)
+            parameters[key] = Request.Form[key].ToString();
 
-    var isPaid = await _paynowService.ProcessResultNotificationAsync(parameters);
-    var reference = parameters.GetValueOrDefault("paynowreference", string.Empty);
-    if (!string.IsNullOrEmpty(reference))
-        await _paymentService.ConfirmPaymentFromWebhookAsync(reference, isPaid);
+        var isPaid = await _paynowService.ProcessResultNotificationAsync(parameters);
+        var reference = parameters.GetValueOrDefault("paynowreference", string.Empty);
+        if (!string.IsNullOrEmpty(reference))
+            await _paymentService.ConfirmPaymentFromWebhookAsync(reference, isPaid);
 
-    return Ok("OK");
-}
+        return Ok("OK");
+    }
 }
